@@ -1,227 +1,342 @@
-# Kustomify for Spotify
+<div align="center">
 
-A clean, fully customisable interface for the Spotify desktop app, with a minimal, clutter-free look. Choose solid colours, smooth gradients or your own background picture, and shape the details: accent colour, corner roundness, fonts, library sidebar and more.
+<img src="docs/kustomify-banner.svg" width="100%" alt="Kustomify: your own interface for Spotify desktop">
 
-> **Status: v0.3.0: the full custom interface, now with lyrics.** Kustomify replaces Spotify's interface with its own. See the [roadmap](#roadmap) for what's next.
+**Your own interface for the Spotify desktop app: glassy, calm, and yours down to the last button.**
 
-## What it looks like
+[![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-7b61ff?style=flat-square&logo=windows&logoColor=white)](#-install)
+[![Spotify desktop](https://img.shields.io/badge/Spotify-desktop_app-5a7cf0?style=flat-square)](#-install)
+[![Built on Spicetify](https://img.shields.io/badge/built_on-Spicetify-3d9fd6?style=flat-square)](https://spicetify.app)
+[![No tracking](https://img.shields.io/badge/tracking-none-22c7a9?style=flat-square)](#-privacy)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-9d8cff?style=flat-square)](src/js/00-config.js)
 
-Home screen (blurred album art of the current song behind everything):
+[Features](#-features) · [Customise](#-customise) · [Shortcuts](#-keyboard-shortcuts) · [Install](#-install) · [Restore](#-restore-and-updates) · [How it works](#-how-it-works) · [Development](#-development) · [Privacy](#-privacy)
+
+</div>
+
+<br>
+
+Kustomify swaps Spotify's interface for one it draws itself: a library, a centred search bar and a big Now Playing card on frosted glass, over a soft, blurred copy of the cover that's playing. Pick a player style, move the player to a bar, add lyrics, an equaliser or a visualiser, and make every colour your own.
+
+No extra accounts. No tracking. One double-click to undo it all.
+
+<br>
+
+<img src="docs/cards/kustomify-intro.svg" width="100%" alt="Kustomify, a calm, glassy interface for Spotify that you can make entirely your own. Built from scratch: library, search, pages and player, all drawn by Kustomify itself. Twelve player styles: Vinyl, CD, Polaroid, Neon and more, as a big card or a bar. Lyrics that follow: word by word, in time with the song, right beside the player. Every sound control: Spotify's equaliser with stronger presets, speed, crossfade and more. Colours from the cover: the accent follows each album, over a softly blurred background. Undo in one click: restore.bat puts Spotify back exactly as it was.">
+
+<br>
+
+## ✨ Features
+
+The home screen is a search bar with the song that's playing underneath. Open a playlist, album, artist or search result and the player shrinks to a slim bar so the page fits below it. Press Home and it grows back.
 
 ```
 +---------------------------------------------------------------+
-| < > ⌂ | ⚙ ⇄           K U S T O M I F Y         (window btns) |  <- frosted title bar
+| < > ⌂                         Original Spotify  ⚙  (window)   |  frosted title bar
 +-------------+-------------------------------------------------+
-| Your Library|        (  What do you want to listen to?  )     |
-| [All][Pl]...|                                                 |
-| ♥ Liked     |              +---------------------+            |
-| ▣ Playlist  |              |                     |            |
-| ▣ Album     |              |     album art       |            |
-| ● Artist    |              |                     |            |
-|             |              +---------------------+            |
-| (collapses  |                  Dancin - Remix                 |
-|  to covers) |                   Aaron Smith                   |
-|             |          1:07 ==========-------- 3:06           |
-|             |               ⤨   ⏮   (⏸)   ⏭   ⟲              |
-|             |             ♥   🎤   🔊 =======                 |
+| Your Library|              Good evening, Rowed                |
+| [All][Pl]...|      (  What do you want to listen to?  )       |
+| ♥ Liked     |  +---------+  +-------------+                   |
+| ▣ Playlist  |  | Up next |  |  album art  |   lyrics, word    |
+| ▣ Album     |  | More by |  |             |   by word, in     |
+| ● Artist    |  |   ...   |  +-------------+   time with the   |
+|             |  +---------+   Title · Artist   song            |
+|             |              1:07 =====--- 3:06                 |
+|             |                ⤨  ⏮  (⏸)  ⏭  ⟲                  |
 +-------------+-------------------------------------------------+
 ```
 
-When you search or open a playlist, album or artist, the card shrinks to a slim bar under the search bar and the page appears below it. Clearing the search or pressing Home brings the big card back.
+<details>
+<summary><b>The interface</b></summary>
 
-- **Frosted title bar** across the top of the window: back, forward and home on the left; **Original Spotify** (switch to Spotify's own interface) and the **gear** (Kustomify settings) on the right. Drag it to move the window; Windows' minimise / maximise / close buttons sit in their own space on the right, so nothing overlaps them.
-- **Kustomify's own interface.** Kustomify draws everything itself: library, search, Now Playing card and pages. Spotify's interface is hidden, and Spotify keeps playing underneath.
-- **Library sidebar** with Liked Songs, playlists, albums and artists, plus filter chips. Collapse it to a strip of covers with **Ctrl+B** (scroll it with the mouse wheel). Kustomify remembers your choice.
-- **Centred search bar.** Results appear as you type. **Ctrl+K** jumps to it from anywhere. It uses the same search as Spotify's own app. Click into the empty search bar to see your **recent searches**: the same list Spotify shows (it syncs with Spotify on your other devices). Anything you open or play from results is added; click a song to play it, or use the play button on any item.
-- **Big Now Playing card directly under the search bar**: large artwork, title, artist, a draggable progress bar, shuffle / previous / play / next / repeat, like, and volume. It replaces Spotify's bottom player bar.
-- **Lyrics next to the card.** Click the microphone on the Now Playing card (or press **Ctrl+Shift+L**) and lyrics appear beside the big card on the home screen. The line being sung is bright while the others fade and blur, each word lights up as it's sung, and instrumental breaks show three breathing dots. Click a line to jump there. Lyrics always start at the top of a song. If Spotify only has lyrics that aren't synced to the song, a notice says they won't follow along, and if there are no lyrics at all you're told so. Kustomify remembers whether lyrics are open.
-- **Queue.** The queue button on the Now Playing card (or **Ctrl+Shift+Q**) slides a glass panel in from the right: Now playing, Next in queue (with Clear) and Next from the playlist or album. Click a song to jump to it, or remove it with the X. It stays open while you browse.
-- **Sound panel.** The sliders button on the Now Playing card (or **Ctrl+Shift+E**) opens every sound control Spotify's player has, in one place:
-  - **Equaliser:** Spotify's own 6-band equaliser (it's the real one, so Spotify remembers it). Each band goes to +12 dB, the most Spotify's sound engine allows; the bass presets boost neighbouring bands together so they add up past that. Presets: Flat, Bass boost, Extra bass, Max bass, Bass overdrive, Deep sub, Warm, Loud, Vocals, Treble, Late night. Save your own presets, see the curve of the sound, and hold "Compare" to hear the song without the equaliser.
-  - **Speed:** 0.5× to 2×, with Slowed and Sped up as one click. Spotify decides which songs allow it; the panel tells you when one doesn't.
-  - **Loudness:** normalise volume, volume level (Quiet / Normal / Loud), podcast loudness balance.
-  - **Between songs:** crossfade and its length, automix, gapless playback.
-  - **Output and quality:** mono audio, streaming quality (up to Lossless if your account has it), auto-adjust quality.
-  - **Sleep timer:** pause after 15 min to 1 hour, or at the end of the song.
-  - Reverb and echo aren't possible: Spotify plays its sound outside the part of the app Kustomify can change.
-- **Player position.** A big card on the home screen (a slim bar on other pages), a slim bar at the top of every page, or a full-width bar along the bottom like Spotify's own. Every button on the player (shuffle and repeat, like, lyrics, queue, sound, song times, volume) can be switched off.
-- **Player styles.** Choose how the big card looks: Classic, Vinyl (a record that spins while music plays), Minimal, Cover, Ambient (the cover glows in its own colours), Glass, Just the record (no card, with a tonearm that swings on), CD, Floating, Polaroid, Split (wide) or Neon.
-- **Home screen extras**, each on or off: a greeting with your name, a clock and date, an Up next panel, More by the artist playing now, and a visualiser (Bars, Mirror, Dots or Wave) that follows the music when Spotify has beat data for the song. The search bar on the home screen can be hidden too (Ctrl+K still opens it).
-- **Album-art background** (default): a soft, blurred copy of the current cover that fades as songs change. You can also choose a colour, gradient or your own picture.
-- **Pages**: Home, search results, playlists, albums, artists and Liked Songs. Click to open, double-click a song to play it.
-- **Settings page** (gear icon), styled like Spotify's own settings. Everything applies instantly and is saved:
-  - **Quick looks:** one click for Album glow, Frosted, Midnight, Sunset, Ocean or Forest, then fine-tune.
-  - **Colours:** the accent row starts with an **album swatch** (the current cover): pick it and the accent follows each song's colours, fading smoothly between songs. After it come base colours and a rainbow swatch for any custom colour (shade square, hue bar and hex code). A panel colour tints the glass.
-  - **Title bar:** Glass (matches the panels), Clear (no bar) or Dark. Windows' minimise / maximise / close buttons are drawn by Spotify itself and can't be restyled, but they sit on whichever bar you choose.
-  - **Appearance:** panel transparency, corner roundness, font, animations on/off.
-  - **Background:** album art (darken, blur, colour boost), colour, gradient (optionally animated) or your own picture.
-  - **Home screen:** greeting, clock, search bar, Up next, More by the artist, visualiser and its look.
-  - **Now Playing:** position (big card, top bar, bottom bar), player style, card size, volume, and which buttons show.
-  - **Lyrics:** text size, left or centred, white / accent / custom highlight colour, word-by-word on/off, blur other lines on/off.
-- **Escape hatch.** **Ctrl+Shift+K** switches to Spotify's original view, for podcasts, Spotify's own settings and anything Kustomify doesn't show yet. Press it again, or click *Back to Kustomify*, to return.
-- **Fully reversible.** `restore.bat` puts Spotify back exactly as it was.
+- **Frosted title bar**: back, forward and home on the left; **Original Spotify** and the **⚙ settings** on the right. Drag it to move the window. Windows' minimise, maximise and close buttons keep their own space
+- **Library sidebar** with Liked Songs, playlists, albums and artists, and filter chips. <kbd>Ctrl</kbd> <kbd>B</kbd> collapses it to a strip of covers
+- **Centred search**: results as you type, using Spotify's own search. Click the empty bar for your **recent searches**, the same list Spotify keeps on your other devices
+- **Pages** for search results, playlists, albums, artists and Liked Songs. Double-click a song to play it
+- **Escape hatch**: <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> flips to Spotify's own interface for podcasts, Spotify's settings and anything Kustomify doesn't show yet, and back again
 
-### Keyboard shortcuts
+</details>
 
-All of these can be changed in the settings window (**Shortcuts** section): click one, press the new keys. Esc cancels, Backspace removes it.
+<details>
+<summary><b>The player</b></summary>
 
-| Action | Default |
+- **Three positions**: a big card on the home screen (a slim bar on other pages), a slim bar at the top of every page, or a full-width bar along the bottom like Spotify's own
+- **12 styles for the big card**: Classic, Vinyl, Minimal, Cover, Ambient, Glass, **Just the record** (with a tonearm that swings on), **CD**, **Floating**, **Polaroid**, **Split** and **Neon**
+- Everything you'd expect: seek, shuffle, repeat, like, volume. Click the title or cover to open the album
+- Hide any button you don't use: shuffle and repeat, like, lyrics, queue, sound, song times or volume
+
+</details>
+
+<details>
+<summary><b>Lyrics and queue</b></summary>
+
+**Lyrics** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd>)
+- Beside the player on the home screen, from Spotify's own lyrics
+- The line being sung glows while the others fade and blur; each **word lights up** as it's sung
+- Breathing dots during instrumental breaks, click any line to jump there
+- Always starts at the top, says so when lyrics **aren't synced** to the song, and when there are **none**
+
+**Queue** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>)
+- A glass panel slides in from the right: Now playing, Next in queue and Next from the playlist or album
+- Click a song to jump to it, remove one with its ✕, or clear the queue
+
+</details>
+
+<details>
+<summary><b>Sound panel</b></summary>
+
+Every sound control Spotify's player has, in one place (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>). Apart from the sleep timer and your own presets, these are Spotify's real settings, so Spotify remembers them too.
+
+- **Equaliser**: Spotify's own 6 bands, up to +12 dB each (the most Spotify's sound engine allows). Presets that go much further than Spotify's: Bass boost, Extra bass, Max bass, **Bass overdrive**, Deep sub, Warm, Loud, Vocals, Treble and Late night
+- **Your own presets**, a live **curve** of the sound, and **hold to compare** to hear the song without it
+- **Speed** from 0.5× to 2×, with *Slowed* and *Sped up* one click away
+- **Loudness**: normalise volume, Quiet / Normal / Loud, podcast loudness balance
+- **Between songs**: crossfade and its length, automix, gapless playback
+- **Output and quality**: mono audio, streaming quality up to Lossless (if your account has it)
+- **Sleep timer**: pause after 15 minutes to an hour, or at the end of the song
+
+> [!NOTE]
+> Reverb and echo aren't possible: Spotify plays its sound outside the part of the app Kustomify can change. Spotify also decides which songs allow speed changes, and the panel tells you when one doesn't.
+
+</details>
+
+<details>
+<summary><b>Home screen extras</b></summary>
+
+Each one on or off in Settings → Home screen.
+
+- **Greeting** with your name, plus a **clock and date**
+- **Up next**: the next song, in a panel beside the player
+- **More by the artist**: five popular songs by whoever's playing
+- **Visualiser** under the big card: Bars, Mirror, Dots or Wave. It follows the music when Spotify has beat data for the song
+- Hide the **search bar** on the home screen (<kbd>Ctrl</kbd> <kbd>K</kbd> still opens it)
+
+</details>
+
+<br>
+
+## 🎛️ Customise
+
+Everything lives on one settings page behind the **⚙** in the title bar, laid out like Spotify's own. Changes apply instantly and save automatically.
+
+<details>
+<summary><b>Looks and colours</b></summary>
+
+- **Quick looks**: Album glow, Frosted, Midnight, Sunset, Ocean or Forest in one click, then fine-tune
+- **Accent colour**: the first swatch follows **each song's cover**, fading smoothly from song to song. Or pick a base colour, or any colour from the **colour wheel** (shade square, hue bar and hex code)
+- **Panel colour** to tint the glass
+- **Title bar**: Glass, Clear or Dark
+- **Transparency**, **corner roundness**, **font** and **animations**
+
+</details>
+
+<details>
+<summary><b>Background</b></summary>
+
+- **Album art** (default): a soft, blurred copy of the current cover that cross-fades between songs, with darken, blur and colour boost
+- **Colour**, **gradient** (optionally drifting slowly) or **your own picture**
+
+</details>
+
+<details>
+<summary><b>Player, home screen and lyrics</b></summary>
+
+- **Now Playing**: position, style, card size, volume and which buttons show
+- **Home screen**: greeting, clock, search bar, Up next, More by the artist, visualiser and its look
+- **Lyrics**: text size, left or centred, white / accent / custom highlight, word by word, blur other lines
+
+</details>
+
+### ⌨️ Keyboard shortcuts
+
+Every shortcut can be changed in Settings → Keyboard shortcuts: click one and press the new keys. <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> removes it.
+
+| | |
 |---|---|
-| Switch Kustomify / Spotify view | Ctrl+Shift+K |
-| Search | Ctrl+K |
-| Show / hide lyrics | Ctrl+Shift+L |
-| Show / hide queue | Ctrl+Shift+Q |
-| Sound panel (equaliser, speed, ...) | Ctrl+Shift+E |
-| Collapse library | Ctrl+B |
-| Home / open settings | Alt+H / Ctrl+, |
-| Back / forward | Alt+Left / Alt+Right |
-| Play / pause | Space (not while typing) |
-| Next / previous song | Ctrl+Right / Ctrl+Left |
-| Forward / back 10 seconds | Shift+Right / Shift+Left |
-| Volume up / down, mute | Ctrl+Up / Ctrl+Down, Ctrl+M |
-| Like, shuffle, repeat | Alt+Shift+B, Ctrl+S, Ctrl+R |
+| <kbd>Ctrl</kbd> <kbd>K</kbd> search · <kbd>Ctrl</kbd> <kbd>,</kbd> settings | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> Kustomify / Spotify view |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> lyrics · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Q</kbd> queue | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd> sound panel · <kbd>Ctrl</kbd> <kbd>B</kbd> library |
+| <kbd>Space</kbd> play / pause | <kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd> previous / next song |
+| <kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd> back / forward 10 seconds | <kbd>Ctrl</kbd> <kbd>↑</kbd> <kbd>↓</kbd> volume · <kbd>Ctrl</kbd> <kbd>M</kbd> mute |
+| <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> back / forward · <kbd>Alt</kbd> <kbd>H</kbd> home | <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>B</kbd> like · <kbd>Ctrl</kbd> <kbd>S</kbd> shuffle · <kbd>Ctrl</kbd> <kbd>R</kbd> repeat |
 
-## How it works
+<br>
 
-Kustomify runs inside the Spotify desktop app.
-- **Getting inside Spotify:** the installer uses [Spicetify](https://spicetify.app) only as a hidden engine. It loads Kustomify into Spotify and handles backups and restores. You never need to configure Spicetify yourself.
-- **The interface** is entirely Kustomify's own HTML, CSS and JavaScript (`#kfy-app`), drawn on top of Spotify.
-- **Music data** comes from the same internal services Spotify's own interface uses, with your logged-in session (no developer account needed):
-  - library, Liked Songs, playlists: Spotify's built-in library and playlist services;
-  - search, albums, artists: Spotify's internal GraphQL queries (IDs in `src/js/00-config.js`);
-  - lyrics: Spotify's lyrics service.
-  Spotify's public Web API is not used: it often refuses requests made with the desktop app's login, which left search and the library empty.
-- **Playback** goes through Spotify's own player, so Free, Premium, downloads and Spotify Connect all keep working.
-
-Because Kustomify never reads Spotify's interface, **Spotify's frequent UI updates can't break the layout.** It depends only on Spotify's data services and Spicetify's player API. If a big Spotify update changes a search/album/artist query, its ID in `00-config.js` is the one place to update.
-
-## Project structure
-
-```
-Kustomify/
-├── install.bat                 Double-click: install or update Kustomify
-├── restore.bat                 Double-click: remove Kustomify, restore Spotify
-├── README.md
-├── scripts/
-│   ├── install.ps1             Checks, builds, copies, applies
-│   ├── restore.ps1             Restores original Spotify (or your previous theme)
-│   └── build.ps1               Joins src/js/*.js into dist/Kustomify/theme.js
-└── src/
-    ├── theme/
-    │   ├── color.ini           Colours for Spotify's original view
-    │   └── user.css            All of Kustomify's styling
-    └── js/                     Joined in file-name order into theme.js
-        ├── 00-config.js        Version and tunable constants
-        ├── 10-settings.js      Defaults + saving/loading settings
-        ├── 20-utils.js         Element builder, icons, formatting
-        ├── 30-api.js           Spotify data: library, search, pages, lyrics
-        ├── 35-player.js        Playback (play, seek, volume, like ...)
-        ├── 40-router.js        Page navigation with back/forward
-        ├── 45-theme.js         Applies colours, background, font, roundness
-        ├── 50-components.js    Cards, shelves, track lists, headers
-        ├── 55-library.js       Library sidebar
-        ├── 60-nowplaying.js    Now Playing card
-        ├── 62-lyrics.js        Lyrics panel next to the card
-        ├── 64-queue.js         Queue panel (slides in from the right)
-        ├── 66-sound.js         Sound panel: equaliser, speed, loudness, sleep timer
-        ├── 67-home.js          Home extras: greeting, clock, up next, more by, visualiser
-        ├── 65-search.js        Centred search bar
-        ├── 70-views.js         Pages: home, search, playlist, album, artist, liked
-        ├── 75-shell.js         Window frame, title bar, Spotify-view switch
-        ├── 78-colour-picker.js The colour wheel used in settings
-        ├── 80-settings-panel.js  The customisation window
-        ├── 85-shortcuts.js     Keyboard shortcuts (changeable)
-        └── 90-main.js          Start-up
-```
-
-`dist/` is created by the build and is not committed.
-
-## Installing on Windows
+## 🚀 Install
 
 ### What you need
 
-- **Spotify from [spotify.com](https://www.spotify.com/download/windows/).** The Microsoft Store version won't work. The installer checks for it and tells you how to switch.
-- Windows 10 or 11. Everything else is installed for you.
+- **Windows 10 or 11**
+- **Spotify from [spotify.com](https://www.spotify.com/download/windows/)**. The Microsoft Store version won't work; the installer checks and tells you how to switch
+
+Everything else is installed for you.
 
 ### Steps
 
-1. **If you have the Microsoft Store version of Spotify**, uninstall it: *Settings → Apps → Installed apps → Spotify → ⋯ → Uninstall*.
-2. **Install Spotify from spotify.com**, open it once, log in, then close it.
-3. **Double-click `install.bat`.** It will:
-   - check your Spotify version,
-   - offer to install Spicetify if it isn't installed (type `Y`),
-   - build Kustomify and apply it.
+1. Using the Microsoft Store version of Spotify? Uninstall it first: *Settings → Apps → Installed apps → Spotify → ⋯ → Uninstall*.
+2. Install Spotify from spotify.com, open it once, log in, then close it.
+3. [Download this repo as a ZIP](https://github.com/rowedsaint/Kustomify/archive/refs/heads/main.zip) and unzip it somewhere it can stay, or clone it:
+   ```bash
+   git clone https://github.com/rowedsaint/Kustomify.git
+   ```
+4. Double-click **`install.bat`**. It checks your Spotify, offers to install Spicetify if it's missing (type `Y`), then builds Kustomify and applies it. Spotify restarts with Kustomify.
 
-   Spotify restarts with Kustomify. If a question appears, type `Y` and press Enter.
-4. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**. The scripts are plain text, so you can open them in Notepad to check what they do.
+> [!NOTE]
+> If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The scripts are plain text, so you can open them in Notepad to see what they do. Don't run the installer as administrator.
 
-> Don't run the installer as administrator.
+<br>
 
-### Testing checklist
+## 🧹 Restore and updates
 
-- [ ] Spotify opens straight into Kustomify: frosted title bar at the top, library on the left, search bar and Now Playing card in the middle.
-- [ ] Nothing overlaps Windows' minimise / maximise / close buttons at the top right.
-- [ ] Your playlists, albums and artists appear in the library. The filter chips work.
-- [ ] **Ctrl+B** collapses the library to covers and expands it again. Restart Spotify: the state is kept.
-- [ ] Type in the search bar. Songs, artists, albums and playlists appear, and double-clicking a song plays it.
-- [ ] Open a playlist. Double-click a song: it plays, and the next songs come from that playlist.
-- [ ] The Now Playing card updates. Play/pause, next, previous, shuffle, repeat, like, volume and seeking all work.
-- [ ] Microphone button (or **Ctrl+Shift+L**): lyrics appear next to the card. The current line lights up word by word and follows the song. Clicking a line jumps there. Skipping a song loads its lyrics.
-- [ ] Back / forward (or **Alt+←/→**) move between pages.
-- [ ] Sliders icon: change the accent colour, try each background style, change roundness and font.
-- [ ] **Ctrl+Shift+K** shows Spotify's original view. *Back to Kustomify* returns.
-- [ ] You can drag the window by the title bar, and minimise / maximise / close still work.
+**Undo everything:** double-click **`restore.bat`** and choose:
+- **1**: Spotify goes back to 100% original
+- **2**: back to the Spicetify theme you used before Kustomify (only shown if you had one)
 
-### Restoring Spotify
+**After Spotify updates itself**, Kustomify disappears. Run **`install.bat`** again and it's back, settings and all.
 
-Double-click **`restore.bat`** and choose:
+<br>
 
-- **1:** Spotify goes back to 100% original.
-- **2:** switch back to the Spicetify theme you used before Kustomify (only shown if you had one).
+## ⚙️ How it works
 
-### After Spotify updates itself
+Kustomify runs inside the Spotify desktop app. The installer uses [Spicetify](https://spicetify.app) only as a hidden engine to load it in and to handle backups and restores; you never have to set up Spicetify yourself.
 
-Kustomify disappears when Spotify updates. Run **`install.bat`** again.
+- **The interface** is Kustomify's own HTML, CSS and JavaScript, drawn on top of Spotify. Spotify's interface is hidden and keeps playing underneath
+- **Music data** comes from the same services Spotify's own interface uses, with your logged-in session: the library, playlists, search, albums, artists, lyrics and recent searches. No developer account needed
+- **Playback** goes through Spotify's own player, so Free, Premium, downloads and Spotify Connect all keep working
 
-## Developing
+Because Kustomify never reads Spotify's interface, **Spotify's frequent design updates can't break the layout**. If a big update changes one of Spotify's data queries, its ID in `src/js/00-config.js` is the one place to update.
+
+<br>
+
+## 🛠️ Development
 
 1. Edit files in `src/`.
 2. Double-click `install.bat` to rebuild and reapply (it takes a few seconds).
-3. For DevTools inside Spotify, run `spicetify enable-devtools` once, then press **Ctrl+Shift+I**.
-   - `Kustomify.debug()` tests every data source (user, library, Liked Songs, search, a playlist, lyrics) and prints a table.
-   - `Kustomify.settings.get()` shows your settings.
+3. For DevTools inside Spotify, run `spicetify enable-devtools` once, then press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>I</kbd>:
+   - `Kustomify.debug()` tests every data source (user, library, Liked Songs, search, a playlist, lyrics, equaliser and speed) and prints a table
+   - `Kustomify.settings.get()` shows your settings
 
-Common changes:
+Keep `src/js` ASCII-only: write special characters as escapes, like `"·"` for a middle dot.
 
-- **New setting:** add a default in `10-settings.js`, a control in `80-settings-panel.js`, and apply it in `45-theme.js` or `user.css`.
-- **New page:** add a function to `PAGES` in `70-views.js`, then open it with `Router.go({ name: "..." })`.
-- **Look and feel:** everything is in `src/theme/user.css`. The design tokens are at the top of section 2.
+<details>
+<summary><b>Common changes</b></summary>
+<br>
 
-Keep `src/js` ASCII-only. Write special characters as escapes, for example `"\u00B7"` for a middle dot.
+- **New setting**: a default in `10-settings.js`, a control in `80-settings-panel.js`, then apply it in `45-theme.js` or `user.css`
+- **New page**: a function in `PAGES` in `70-views.js`, opened with `Router.go({ name: "..." })`
+- **Look and feel**: everything is in `src/theme/user.css`; the design tokens are at the top of section 2
 
-## Troubleshooting
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+```
+install.bat                 double-click: install or update Kustomify
+restore.bat                 double-click: remove Kustomify, restore Spotify
+scripts/
+├── install.ps1             checks, builds, copies, applies
+├── restore.ps1             restores original Spotify (or your previous theme)
+└── build.ps1               joins src/js/*.js into dist/Kustomify/theme.js
+src/
+├── theme/
+│   ├── color.ini           colours for Spotify's original view
+│   └── user.css            all of Kustomify's styling
+└── js/                     joined in file-name order into theme.js
+    ├── 00-config.js        version and tunable constants
+    ├── 10-settings.js      defaults, saving and loading settings
+    ├── 20-utils.js         element builder, icons, formatting
+    ├── 30-api.js           Spotify data: library, search, pages, lyrics
+    ├── 35-player.js        playback: play, seek, volume, like, queue
+    ├── 40-router.js        page navigation with back and forward
+    ├── 45-theme.js         applies colours, background, styles, fonts
+    ├── 50-components.js    cards, shelves, track lists, headers
+    ├── 55-library.js       library sidebar
+    ├── 60-nowplaying.js    the player
+    ├── 62-lyrics.js        lyrics beside the player
+    ├── 64-queue.js         queue panel
+    ├── 65-search.js        search bar and recent searches
+    ├── 66-sound.js         sound panel: equaliser, speed, loudness, sleep timer
+    ├── 67-home.js          home extras: greeting, clock, up next, visualiser
+    ├── 70-views.js         pages: search, playlist, album, artist, liked
+    ├── 75-shell.js         window frame, title bar, player position
+    ├── 78-colour-picker.js the colour wheel
+    ├── 80-settings-panel.js  the settings page
+    ├── 85-shortcuts.js     keyboard shortcuts
+    └── 90-main.js          start-up and Kustomify.debug()
+docs/
+├── kustomify-banner.svg    the header image above
+└── cards/                  the cards in this README
+```
+
+`dist/` is made by the build and isn't committed.
+
+</details>
+
+<details>
+<summary><b>Testing checklist</b></summary>
+<br>
+
+- [ ] Spotify opens straight into Kustomify, and nothing covers Windows' window buttons
+- [ ] Playlists, albums and artists show in the library; the filter chips and <kbd>Ctrl</kbd> <kbd>B</kbd> work, and stay after a restart
+- [ ] Search shows songs, artists, albums and playlists; double-clicking a song plays it
+- [ ] Opening a playlist and playing a song continues with that playlist
+- [ ] Play / pause, next, previous, shuffle, repeat, like, volume and seeking all work
+- [ ] Lyrics follow the song word by word, and clicking a line jumps there
+- [ ] The queue and sound panels open, and their changes take effect
+- [ ] Each player position and style looks right on the home screen and on other pages
+- [ ] <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> switches to Spotify's view and back
+- [ ] The window can be dragged by the title bar, and minimise / maximise / close still work
+
+</details>
+
+<br>
+
+## 🧯 Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Spotify looks normal (no Kustomify) | Close Spotify fully (tray icon → Quit) and run `install.bat` again. Also try **Ctrl+Shift+K**: you may be in Spotify's view. |
-| Search or library is empty, or a page says "Something went wrong" | Click *Try again*. If it keeps failing, run `Kustomify.debug()` in DevTools and share the result. |
-| Window buttons are covered or misplaced | Change `windowControlsWidth` in `src/js/00-config.js`, then run `install.bat`. |
-| No lyrics | Not every song has lyrics on Spotify. Check whether Spotify's own lyrics view shows them (**Ctrl+Shift+K**). |
-| Spotify shows a blank screen | Run `restore.bat` (option 1), then `install.bat`. |
-| A setting got into a strange state | Settings → *Reset to defaults*. |
+| Spotify looks normal (no Kustomify) | Try <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> first: you may be in Spotify's view. Otherwise quit Spotify fully (tray icon → Quit) and run `install.bat` again |
+| Search or the library is empty, or a page says "Something went wrong" | Click *Try again*. If it keeps failing, run `Kustomify.debug()` in DevTools and share the table |
+| A section of the sound panel says it isn't available | Run `Kustomify.debug()` and share the *Equaliser and speed* line |
+| Window buttons are covered or misplaced | Change `windowControlsWidth` in `src/js/00-config.js`, then run `install.bat` |
+| No lyrics | Not every song has lyrics on Spotify. Check Spotify's own lyrics view (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd>) |
+| Spotify shows a blank screen | Run `restore.bat` (option 1), then `install.bat` |
+| A setting got into a strange state | Run `Kustomify.settings.reset()` in DevTools to go back to the defaults |
 
-## Roadmap
+<br>
 
-- [x] Own interface: library, centred search, Now Playing card, pages
-- [x] Colours, gradients (animated), background pictures, roundness, fonts
-- [x] Frosted title bar, synced lyrics
-- [ ] Queue view and "Add to playlist"
-- [ ] Right-click menus (add to queue, go to artist ...)
+## 🗺️ Roadmap
+
+- [x] Own interface: library, search, player, pages
+- [x] Colours from the cover, gradients, pictures, roundness, fonts
+- [x] Synced lyrics, queue, sound panel
+- [x] Player positions and styles, home screen extras
+- [ ] Right-click menus: add to queue or playlist, go to artist or album
 - [ ] Podcasts and audiobooks pages
 - [ ] Spotify Connect device picker
-- [ ] Light theme and colour presets
-- [ ] Import / export settings
+- [ ] Full-screen mode and a mini player
+- [ ] Saved looks, and import / export of settings
+
+<br>
+
+## 🔒 Privacy
+
+Kustomify collects **nothing** and has no server of its own.
+
+- Your settings stay on your computer, inside Spotify's own storage
+- Music data, lyrics and recent searches come from Spotify's own services, the same way Spotify's interface gets them. Recent searches are saved to your Spotify account, just as Spotify does
+- The installer only goes online to install Spicetify, and only if you say yes
+
+<br>
+
+## 🤝 Contributing
+
+Ideas, bug reports and pull requests are welcome. Found a bug or want a feature? [Open an issue](https://github.com/rowedsaint/Kustomify/issues).
 
 ---
 
-Kustomify is an independent project. It is not affiliated with or endorsed by Spotify. It is built on [Spicetify](https://spicetify.app).
+<div align="center">
+<sub>Made with 🎧 for people who always have something playing.</sub><br>
+<sub>Kustomify is an independent project, not affiliated with or endorsed by Spotify. Built on <a href="https://spicetify.app">Spicetify</a>.</sub><br>
+<sub>Parts of the code and docs were written with the help of AI (Claude).</sub>
+</div>
