@@ -1,0 +1,288 @@
+/* ==========================================================================
+ * 50-components.js
+ * --------------------------------------------------------------------------
+ * Reusable building blocks for pages:
+ *   Card        square tile (playlist / album / artist), with a play button
+ *   Shelf       titled grid of cards
+ *   TrackList   numbered list of songs
+ *   PageHeader  big artwork + title + play button
+ *   States      loading / error / empty messages
+ *   Highlight   marks whatever is playing right now
+ * ========================================================================== */
+
+/* ---- Artwork --------------------------------------------------------------- */
+
+function Artwork(src, type, extraClass) {
+  const fallbackIcon = { artist: "user", album: "disc", liked: "heartFilled" }[type] || "music";
+  const classes = ["kfy-art"];
+  if (type === "artist") classes.push("kfy-art--round");
+  if (type === "liked") classes.push("kfy-art--liked");
+  if (extraClass) classes.push(extraClass);
+  const box = h("div", { class: classes.join(" ") });
+  if (src) {
+    const img = h("img", { src, alt: "", loading: "lazy", draggable: "false" });
+    img.addEventListener("error", () => img.replaceWith(icon(fallbackIcon)));
+    box.append(img);
+  } else {
+    box.append(icon(fallbackIcon));
+  }
+  return box;
+}
+
+/** Plays a playlist, album or artist (an "entity") from the start. */
+function playEntity(item) {
+  return Player.playContext(item.uri).catch((err) => States.toast(`Couldn't play: ${err.message}`));
+}
+
+/** Opens an entity in Kustomify, or in Spotify's own view if Kustomify has no page for it. */
+function openEntity(uri) {
+  if (!Router.openUri(uri)) Shell.openInSpotify(uri);
+}
+
+/* ---- Card ------------------------------------------------------------------ */
+
+/**
+ * @param item     normalised entity (or track-like object for TrackCard)
+ * @param options  onOpen(item): what clicking the card does (default: open its page)
+ *                 onPlay(item): what the round play button does (default: play it)
+ *                 dataset:      extra data-* attributes (used for highlighting)
+ */
+function Card(item, { onOpen, onPlay, dataset } = {}) {
+  const open = () => (onOpen ? onOpen(item) : openEntity(item.uri));
+  const play = iconButton(
+    "play",
+    `Play ${item.name}`,
+    (e) => {
+      e.stopPropagation();
+      (onPlay || playEntity)(item);
+    },
+    "kfy-card__play"
+  );
+
+  return h(
+    "div",
+    {
+      class: "kfy-card",
+      role: "button",
+      tabindex: "0",
+      title: item.name,
+      dataset: dataset || { contextUri: item.uri },
+      onClick: open,
+      onKeydown: (e) => {
+        if (e.key === "Enter") open();
+      },
+    },
+    h("div", { class: "kfy-card__art" }, Artwork(item.image, item.type), play),
+    h("div", { class: "kfy-card__title" }, item.name),
+    h("div", { class: "kfy-card__subtitle" }, item.subtitle || "")
+  );
+}
+
+/** A card for a single song (e.g. "Recently played"): opens its album, plays the song. */
+function TrackCard(t) {
+  const item = {
+    type: "track",
+    uri: t.uri,
+    name: t.name,
+    subtitle: t.artists.map((a) => a.name).join(", "),
+    image: t.album ? t.album.image : "",
+  };
+  return Card(item, {
+    onOpen: () => (t.album && t.album.uri ? openEntity(t.album.uri) : Player.playTrack(t.uri)),
+    onPlay: () => Player.playTrack(t.uri),
+    dataset: { trackUri: t.uri },
+  });
+}
+
+/* ---- Shelf ----------------------------------------------------------------- */
+
+function Shelf(title, items, makeCard = Card) {
+  if (!items || !items.length) return null;
+  return h(
+    "section",
+    { class: "kfy-shelf" },
+    h("h2", { class: "kfy-shelf__title" }, title),
+    h("div", { class: "kfy-shelf__grid" }, items.map((item) => makeCard(item)))
+  );
+}
+
+/* ---- Track list ------------------------------------------------------------ */
+
+/**
+ * @param tracks   array of normalised tracks
+ * @param options  contextUri: play the list as a playlist/album (recommended)
+ *                 showAlbum:  show the album column (off for album pages)
+ *                 showArt:    show small cover art
+ *                 numberFrom: first track number
+ */
+function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true, numberFrom = 1 } = {}) {
+  const list = h("div", { class: "kfy-tracks" + (showAlbum ? "" : " kfy-tracks--no-album"), role: "list" });
+
+  const play = (t) => {
+    const action = contextUri ? Player.playContext(contextUri, t.uri) : Player.playTrack(t.uri);
+    Promise.resolve(action).catch((err) => States.toast(`Couldn't play: ${err.message}`));
+  };
+
+  function row(t, i) {
+    const artists = h("div", { class: "kfy-track__artists" });
+    t.artists.forEach((a, n) => {
+      if (n) artists.append(", ");
+      artists.append(h("a", { onClick: (e) => (e.stopPropagation(), a.uri && openEntity(a.uri)) }, a.name));
+    });
+
+    return h(
+      "div",
+      {
+        class: "kfy-track",
+        role: "listitem",
+        tabindex: "0",
+        dataset: { trackUri: t.uri },
+        onDblclick: () => play(t),
+        onKeydown: (e) => {
+          if (e.key === "Enter") play(t);
+        },
+      },
+      h(
+        "div",
+        { class: "kfy-track__index" },
+        h("span", { class: "kfy-track__number" }, String(numberFrom + i)),
+        iconButton("play", `Play ${t.name}`, (e) => (e.stopPropagation(), play(t)), "kfy-track__play")
+      ),
+      h(
+        "div",
+        { class: "kfy-track__main" },
+        showArt ? Artwork(t.album && t.album.image, "track", "kfy-art--small") : null,
+        h(
+          "div",
+          { class: "kfy-track__text" },
+          h("div", { class: "kfy-track__name" }, t.name, t.explicit ? h("span", { class: "kfy-badge", title: "Explicit" }, "E") : null),
+          artists
+        )
+      ),
+      showAlbum
+        ? h(
+            "a",
+            { class: "kfy-track__album", onClick: (e) => (e.stopPropagation(), t.album && t.album.uri && openEntity(t.album.uri)) },
+            (t.album && t.album.name) || ""
+          )
+        : null,
+      h("div", { class: "kfy-track__duration" }, formatTime(t.durationMs))
+    );
+  }
+
+  let count = 0;
+  /** Append more tracks (for "Load more"). */
+  list.addTracks = (more) => {
+    more.forEach((t) => list.append(row(t, count++)));
+    Highlight.refresh();
+  };
+  list.addTracks(tracks);
+  return list;
+}
+
+/**
+ * "Load more" button that fetches the next page into a TrackList.
+ * `page` is a page of tracks from Api: { nextOffset, loadMore(offset) }.
+ */
+function LoadMore(list, page) {
+  if (!page || page.nextOffset == null || !page.loadMore) return null;
+  let offset = page.nextOffset;
+  const button = h("button", { type: "button", class: "kfy-btn kfy-load-more" }, "Load more");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Loading\u2026";
+    try {
+      const more = await page.loadMore(offset);
+      list.addTracks(more.tracks);
+      offset = more.nextOffset;
+      if (offset == null) button.remove();
+    } catch (err) {
+      States.toast(`Couldn't load more: ${err.message}`);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Load more";
+    }
+  });
+  return button;
+}
+
+/* ---- Page header ----------------------------------------------------------- */
+
+function PageHeader({ item, label, title, meta = [], description = "", playContext = null }) {
+  const playButton = playContext
+    ? h(
+        "button",
+        {
+          type: "button",
+          class: "kfy-play-big",
+          title: "Play",
+          "aria-label": "Play",
+          onClick: () => Player.playContext(playContext).catch((err) => States.toast(`Couldn't play: ${err.message}`)),
+        },
+        icon("play")
+      )
+    : null;
+
+  return h(
+    "header",
+    { class: "kfy-page-header" },
+    Artwork(item && item.image, item ? item.type : "playlist", "kfy-art--hero"),
+    h(
+      "div",
+      { class: "kfy-page-header__text" },
+      label ? h("div", { class: "kfy-page-header__label" }, label) : null,
+      h("h1", { class: "kfy-page-header__title" }, title || (item && item.name) || ""),
+      description ? h("p", { class: "kfy-page-header__description" }, description) : null,
+      h("div", { class: "kfy-page-header__meta" }, meta.filter(Boolean).join(DOT)),
+      playButton ? h("div", { class: "kfy-page-header__actions" }, playButton) : null
+    )
+  );
+}
+
+/* ---- States ---------------------------------------------------------------- */
+
+const States = {
+  loading() {
+    return h("div", { class: "kfy-state" }, h("div", { class: "kfy-spinner", "aria-label": "Loading" }));
+  },
+
+  error(message, retry) {
+    return h(
+      "div",
+      { class: "kfy-state" },
+      h("p", { class: "kfy-state__title" }, "Something went wrong"),
+      h("p", { class: "kfy-state__text" }, message),
+      retry ? h("button", { type: "button", class: "kfy-btn", onClick: retry }, "Try again") : null
+    );
+  },
+
+  empty(title, text) {
+    return h("div", { class: "kfy-state" }, h("p", { class: "kfy-state__title" }, title), text ? h("p", { class: "kfy-state__text" }, text) : null);
+  },
+
+  /** Short message at the bottom of the window. */
+  toast(message) {
+    const el = h("div", { class: "kfy-toast", role: "status" }, message);
+    (document.getElementById("kfy-app") || document.body).append(el);
+    setTimeout(() => el.classList.add("is-leaving"), 3200);
+    setTimeout(() => el.remove(), 3600);
+  },
+};
+
+/* ---- Highlight what is playing --------------------------------------------- */
+
+const Highlight = {
+  refresh() {
+    const app = document.getElementById("kfy-app");
+    if (!app) return;
+    app.querySelectorAll(".is-current").forEach((el) => el.classList.remove("is-current"));
+    const current = Player.track();
+    const context = Player.contextUri();
+    const mark = (attr, value) => {
+      if (!value) return;
+      app.querySelectorAll(`[data-${attr}="${CSS.escape(value)}"]`).forEach((el) => el.classList.add("is-current"));
+    };
+    mark("track-uri", current && current.uri);
+    mark("context-uri", context);
+  },
+};

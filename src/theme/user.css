@@ -1,0 +1,4041 @@
+/* ==========================================================================
+ * Kustomify: user.css
+ * --------------------------------------------------------------------------
+ * Styles for Kustomify's own interface (#kfy-app). Nothing here targets
+ * Spotify's markup, except the one rule that hides Spotify's interface
+ * while Kustomify is on.
+ *
+ * Customisable values arrive as CSS variables from src/js/45-theme.js:
+ *   --kfy-accent, --kfy-accent-rgb, --kfy-radius, --kfy-font, --kfy-bg-*
+ *
+ * Sections:
+ *   1. Switching between Kustomify and Spotify
+ *   2. Design tokens and frame
+ *   3. Backgrounds
+ *   4. Shared bits (icons, buttons, artwork, scrollbars)
+ *   5. Library sidebar
+ *   6. Top bar and search
+ *   7. Now Playing card and sliders
+ *   8. Pages (shelves, cards, headers, track lists)
+ *   9. States (loading, error, toast)
+ *  10. Settings page, colour picker, recent searches
+ *  11. Reduced motion
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. Switching between Kustomify and Spotify
+ * ------------------------------------------------------------------------ */
+
+/* Hide Spotify's own interface while Kustomify is on (it keeps playing).
+ * Hidden parts must also stop catching clicks: Spotify has an invisible
+ * 60px window-drag strip across the top that would otherwise swallow
+ * clicks on Kustomify's search bar and buttons. */
+body.kfy-active > *:not(#kfy-app):not(#kfy-return),
+body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  -webkit-app-region: no-drag !important;
+}
+
+#kfy-app[hidden],
+#kfy-return[hidden] {
+  display: none !important;
+}
+
+/* Floating button shown in Spotify's original view. */
+#kfy-return {
+  position: fixed;
+  right: 24px;
+  bottom: 104px;
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #111;
+  font: 700 13px/1 var(--encore-body-font-stack, "Segoe UI", sans-serif);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+#kfy-return .kfy-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Design tokens and frame
+ * ------------------------------------------------------------------------ */
+#kfy-app {
+  /* Defaults; 45-theme.js overrides the customisable ones. */
+  --kfy-accent: #9d8cff;
+  --kfy-accent-rgb: 157, 140, 255;
+  --kfy-radius: 16px;
+  --kfy-font: "Segoe UI", sans-serif;
+
+  --kfy-text: #f5f5f7;
+  --kfy-subtext: rgba(245, 245, 247, 0.64);
+  --kfy-faint: rgba(245, 245, 247, 0.38);
+  --kfy-surface: rgba(16, 16, 20, 0.5);
+  --kfy-surface-strong: rgba(20, 20, 25, 0.78);
+  --kfy-hover: rgba(255, 255, 255, 0.07);
+  --kfy-active: rgba(255, 255, 255, 0.12);
+  --kfy-line: rgba(255, 255, 255, 0.08);
+  --kfy-glass: blur(28px) saturate(150%);
+  --kfy-radius-sm: calc(var(--kfy-radius) * 0.6);
+  --kfy-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --kfy-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --kfy-speed: 200ms;
+  --kfy-library-w: 300px;
+  --kfy-bar-w: 720px; /* search bar and slim Now Playing bar share this width */
+  --kfy-titlebar-h: 64px; /* set from CONFIG.titlebarHeight */
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  grid-template-columns: var(--kfy-library-w) minmax(0, 1fr);
+  grid-template-rows: var(--kfy-titlebar-h) minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 8px 8px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--kfy-text);
+  font-family: var(--kfy-font);
+  font-size: 14px;
+  line-height: 1.4;
+  user-select: none;
+  transition: grid-template-columns 260ms var(--kfy-ease), --kfy-accent 900ms ease;
+}
+
+/* Registering the accent as a colour lets it fade smoothly when it changes
+ * (for example when it follows the album cover from song to song). */
+@property --kfy-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9d8cff;
+}
+
+#kfy-app.is-library-collapsed {
+  --kfy-library-w: 72px;
+}
+
+/* Anything hidden stays hidden, even if a style below gives it a display. */
+#kfy-app [hidden] {
+  display: none !important;
+}
+
+#kfy-app *,
+#kfy-app *::before,
+#kfy-app *::after {
+  box-sizing: border-box;
+}
+
+#kfy-app :focus-visible {
+  outline: 2px solid var(--kfy-accent);
+  outline-offset: 2px;
+}
+
+#kfy-app a {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#kfy-app a:hover {
+  color: var(--kfy-text);
+  text-decoration: underline;
+}
+
+/* Everything clickable must opt out of window dragging. */
+#kfy-app button,
+#kfy-app input,
+#kfy-app select,
+#kfy-app a,
+#kfy-app .kfy-search,
+#kfy-app .kfy-recent {
+  -webkit-app-region: no-drag;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Backgrounds   (#kfy-app[data-bg="solid|gradient|image"])
+ * ------------------------------------------------------------------------ */
+.kfy-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--kfy-bg-solid, #111114);
+}
+
+#kfy-app[data-bg="gradient"] .kfy-bg {
+  background: linear-gradient(var(--kfy-grad-angle, 135deg), var(--kfy-grad-from), var(--kfy-grad-to));
+  background-size: 100% 100%;
+}
+
+#kfy-app[data-bg="gradient"].kfy-bg-animated .kfy-bg {
+  background-size: 300% 300%;
+  animation: kfy-drift 24s ease-in-out infinite alternate;
+}
+
+@keyframes kfy-drift {
+  from {
+    background-position: 0% 30%;
+  }
+  to {
+    background-position: 100% 70%;
+  }
+}
+
+/* Album art: two layers cross-fade when the song changes (45-theme.js). */
+.kfy-bg__art {
+  position: absolute;
+  inset: calc(var(--kfy-art-blur, 70px) * -2);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(var(--kfy-art-blur, 70px)) saturate(var(--kfy-art-sat, 1.3));
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.kfy-bg__art.is-shown {
+  opacity: 1;
+}
+
+#kfy-app:not([data-bg="artwork"]) .kfy-bg__art {
+  display: none;
+}
+
+#kfy-app[data-bg="artwork"] .kfy-bg {
+  background: #0c0c10;
+}
+
+#kfy-app[data-bg="artwork"] .kfy-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, var(--kfy-art-dim, 0.5));
+}
+
+#kfy-app[data-bg="image"] .kfy-bg {
+  background: #000;
+}
+
+#kfy-app[data-bg="image"] .kfy-bg::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--kfy-bg-blur, 0px) * -2);
+  background: var(--kfy-bg-image) center / cover no-repeat;
+  filter: blur(var(--kfy-bg-blur, 0px));
+}
+
+#kfy-app[data-bg="image"] .kfy-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, var(--kfy-bg-dim, 0.5));
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Shared bits
+ * ------------------------------------------------------------------------ */
+.kfy-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.kfy-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+#kfy-app .kfy-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--kfy-subtext);
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease), color var(--kfy-speed) var(--kfy-ease),
+    transform var(--kfy-speed) var(--kfy-ease), opacity var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-icon-btn:hover {
+  background: var(--kfy-hover);
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-icon-btn:active {
+  transform: scale(0.93);
+}
+
+#kfy-app .kfy-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: transparent;
+}
+
+#kfy-app .kfy-btn {
+  padding: 10px 18px;
+  border: 1px solid var(--kfy-line);
+  border-radius: 999px;
+  background: var(--kfy-hover);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-btn:hover {
+  background: var(--kfy-active);
+}
+
+#kfy-app .kfy-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#kfy-app .kfy-btn--small {
+  padding: 7px 14px;
+  font-size: 12.5px;
+}
+
+.kfy-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--kfy-radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--kfy-faint);
+}
+
+.kfy-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kfy-art > .kfy-icon {
+  width: 40%;
+  height: 40%;
+}
+
+.kfy-art--round {
+  border-radius: 50%;
+}
+
+.kfy-art--liked {
+  background: linear-gradient(135deg, var(--kfy-accent), rgba(var(--kfy-accent-rgb), 0.3));
+  color: #fff;
+}
+
+.kfy-art--small {
+  width: 40px;
+  height: 40px;
+  border-radius: calc(var(--kfy-radius-sm) * 0.7);
+}
+
+.kfy-art--hero {
+  width: 200px;
+  height: 200px;
+  border-radius: var(--kfy-radius);
+  box-shadow: var(--kfy-shadow);
+}
+
+.kfy-art.is-link {
+  cursor: pointer;
+}
+
+/* Glass panels */
+.kfy-library,
+.kfy-view {
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface);
+  backdrop-filter: var(--kfy-glass);
+}
+
+/* Slim scrollbars */
+#kfy-app ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+#kfy-app ::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16) padding-box;
+}
+
+#kfy-app ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+#kfy-app ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Library sidebar
+ * ------------------------------------------------------------------------ */
+.kfy-library {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kfy-library__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 6px 8px 6px 12px;
+}
+
+.kfy-library__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kfy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+#kfy-app .kfy-chip {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kfy-hover);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease), color var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-chip:hover {
+  background: var(--kfy-active);
+}
+
+#kfy-app .kfy-chip.is-active {
+  background: var(--kfy-text);
+  color: #111;
+}
+
+.kfy-library__list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 6px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.kfy-lib-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border-radius: var(--kfy-radius-sm);
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+.kfy-lib-item:hover {
+  background: var(--kfy-hover);
+}
+
+.kfy-lib-item.is-active {
+  background: var(--kfy-active);
+}
+
+.kfy-lib-item .kfy-art {
+  width: 48px;
+  height: 48px;
+}
+
+.kfy-lib-item__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kfy-lib-item__name,
+.kfy-lib-item__sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kfy-lib-item__name {
+  font-size: 14px;
+}
+
+.kfy-lib-item__sub {
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+}
+
+.kfy-lib-item.is-current .kfy-lib-item__name {
+  color: var(--kfy-accent);
+}
+
+/* Loading placeholders */
+.kfy-lib-item--skeleton .kfy-art,
+.kfy-lib-item--skeleton span {
+  background: rgba(255, 255, 255, 0.06);
+  animation: kfy-pulse 1.4s ease-in-out infinite;
+}
+
+.kfy-lib-item--skeleton span {
+  display: block;
+  width: 140px;
+  height: 10px;
+  margin: 4px 0;
+  border-radius: 999px;
+}
+
+.kfy-lib-item--skeleton span + span {
+  width: 90px;
+}
+
+@keyframes kfy-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.kfy-library__error,
+.kfy-library__empty {
+  padding: 16px 12px;
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+/* Collapsed: covers only */
+#kfy-app.is-library-collapsed .kfy-library__title,
+#kfy-app.is-library-collapsed .kfy-library__refresh,
+#kfy-app.is-library-collapsed .kfy-library .kfy-chips,
+#kfy-app.is-library-collapsed .kfy-lib-item__text,
+#kfy-app.is-library-collapsed .kfy-library__error p {
+  display: none;
+}
+
+#kfy-app.is-library-collapsed .kfy-library__header {
+  justify-content: center;
+  padding: 10px 0 6px;
+}
+
+#kfy-app.is-library-collapsed .kfy-lib-item {
+  justify-content: center;
+  padding: 5px 0;
+}
+
+/* Collapsed: scroll with the wheel, no scrollbar (it pushes the covers off-centre). */
+#kfy-app.is-library-collapsed .kfy-library__list {
+  scrollbar-width: none;
+}
+
+#kfy-app.is-library-collapsed .kfy-library__list::-webkit-scrollbar {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Title bar and search
+ * ------------------------------------------------------------------------ */
+.kfy-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Full-width frosted bar across the top of the window. Drag it to move the
+ * window; the right side stays empty for Windows' minimise / maximise /
+ * close buttons, which Windows draws on top of everything. */
+.kfy-titlebar {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px; /* reach the window edges past #kfy-app's padding */
+  /* Left: Spotify's menu dots. Right: Windows' window buttons. */
+  padding: 0 calc(var(--kfy-wc-w, 160px) + 12px) 0 var(--kfy-wm-w, 72px);
+  /* "Glass" (default): the same frosted glass as the other panels, so the
+   * window buttons (drawn by Spotify on top) sit on matching glass. */
+  background: var(--kfy-surface);
+  -webkit-backdrop-filter: var(--kfy-glass);
+  backdrop-filter: var(--kfy-glass);
+  border-bottom: 1px solid var(--kfy-line);
+  -webkit-app-region: drag;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+/* "Clear": no bar at all; the background shows right up to the top. */
+#kfy-app[data-titlebar="clear"] .kfy-titlebar {
+  border-bottom-color: transparent;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* "Dark": a solid dark bar. */
+#kfy-app[data-titlebar="dark"] .kfy-titlebar {
+  background: linear-gradient(180deg, rgba(8, 8, 11, 0.85), rgba(8, 8, 11, 0.6));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.kfy-titlebar__nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kfy-titlebar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* "Original Spotify": a labelled outline pill, so it reads as "leave
+ * Kustomify" and never looks like the settings gear next to it. */
+#kfy-app .kfy-titlebar__spotify {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kfy-subtext);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color var(--kfy-speed) var(--kfy-ease), border-color var(--kfy-speed) var(--kfy-ease), transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-titlebar__spotify svg {
+  width: 18px;
+  height: 18px;
+  color: #1ed760;
+}
+
+#kfy-app .kfy-titlebar__spotify:hover {
+  border-color: var(--kfy-text);
+  color: var(--kfy-text);
+  transform: scale(1.03);
+}
+
+#kfy-app .kfy-titlebar__settings.is-on {
+  color: var(--kfy-accent);
+}
+
+/* The stage: search bar with the Now Playing card underneath. */
+/* Above the page (z-index), so the recent-searches list can open over it. */
+.kfy-stage {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 10px;
+  container-type: inline-size;
+}
+
+.kfy-search-slot {
+  width: min(var(--kfy-bar-w), 100%);
+}
+
+/* Home screen: centre everything, big card, no page underneath. */
+#kfy-app.is-home .kfy-stage {
+  flex: 1;
+  justify-content: center;
+  gap: 28px;
+  padding-bottom: 56px;
+}
+
+#kfy-app.is-home .kfy-view {
+  display: none;
+}
+
+.kfy-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  margin: 0;
+  padding: 0 8px 0 20px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--kfy-line);
+  border-radius: 999px;
+  background: var(--kfy-surface-strong);
+  color: var(--kfy-subtext);
+  backdrop-filter: var(--kfy-glass);
+  transition: border-color var(--kfy-speed) var(--kfy-ease), box-shadow var(--kfy-speed) var(--kfy-ease);
+}
+
+.kfy-search:focus-within {
+  border-color: rgba(var(--kfy-accent-rgb), 0.7);
+  box-shadow: 0 0 0 4px rgba(var(--kfy-accent-rgb), 0.18);
+  color: var(--kfy-text);
+}
+
+.kfy-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+#kfy-app .kfy-search__input:focus-visible {
+  outline: none;
+}
+
+.kfy-search__input::placeholder {
+  color: var(--kfy-subtext);
+}
+
+.kfy-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+#kfy-app .kfy-search__clear {
+  width: 32px;
+  height: 32px;
+}
+
+#kfy-app .kfy-search__clear .kfy-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Now Playing card and sliders
+ * ------------------------------------------------------------------------ */
+.kfy-np-slot {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.kfy-np {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  width: min(var(--kfy-bar-w), 100%);
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface-strong);
+  backdrop-filter: var(--kfy-glass);
+  box-shadow: var(--kfy-shadow);
+}
+
+.kfy-np__art .kfy-art {
+  width: 64px;
+  height: 64px;
+}
+
+.kfy-np__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kfy-np__title,
+.kfy-np__artists {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#kfy-app .kfy-np__title {
+  color: var(--kfy-text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: default;
+}
+
+#kfy-app .kfy-np__title.is-link {
+  cursor: pointer;
+}
+
+.kfy-np__artists {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+.kfy-np__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--kfy-subtext);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kfy-np__time {
+  min-width: 34px;
+}
+
+.kfy-np__time:last-child {
+  text-align: right;
+}
+
+.kfy-np__controls,
+.kfy-np__extras {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#kfy-app .kfy-np__play {
+  width: 46px;
+  height: 46px;
+  margin: 0 4px;
+  background: var(--kfy-text);
+  color: #111;
+}
+
+#kfy-app .kfy-np__play:hover {
+  background: var(--kfy-text);
+  color: #111;
+  transform: scale(1.06);
+}
+
+#kfy-app .kfy-np__play .kfy-icon {
+  width: 22px;
+  height: 22px;
+}
+
+#kfy-app .kfy-np__toggle.is-on,
+#kfy-app .kfy-np__like.is-on {
+  color: var(--kfy-accent);
+}
+
+/* Lyrics button when lyrics are showing: the icon stays bright white with
+ * a small dot underneath (like Spotify's active buttons), no colour change. */
+#kfy-app .kfy-np__lyrics,
+#kfy-app .kfy-np__queue,
+#kfy-app .kfy-np__sound {
+  position: relative;
+}
+
+#kfy-app .kfy-np__lyrics.is-on,
+#kfy-app .kfy-np__queue.is-on,
+#kfy-app .kfy-np__sound.is-on {
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-np__lyrics::after,
+#kfy-app .kfy-np__queue::after,
+#kfy-app .kfy-np__sound::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--kfy-text);
+  opacity: 0;
+  transform: translateX(-50%) scale(0.4);
+  transition: opacity var(--kfy-speed) var(--kfy-ease), transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-np__lyrics.is-on::after,
+#kfy-app .kfy-np__queue.is-on::after,
+#kfy-app .kfy-np__sound.is-on::after {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+.kfy-np__volume {
+  flex: none;
+  width: 96px;
+}
+
+/* Slim bar: the volume slider tucks away and slides out when you point
+ * at the volume button, so the bar fits the search bar's width. */
+#kfy-app:not(.is-np-big) .kfy-np__volume {
+  width: 0;
+  margin-left: 0;
+  opacity: 0;
+  transition: width 220ms var(--kfy-ease), opacity 220ms var(--kfy-ease), margin 220ms var(--kfy-ease);
+}
+
+#kfy-app:not(.is-np-big) .kfy-np__extras:hover .kfy-np__volume,
+#kfy-app:not(.is-np-big) .kfy-np__extras:focus-within .kfy-np__volume {
+  width: 84px;
+  margin-left: 6px;
+  opacity: 1;
+}
+
+.kfy-np[data-state="empty"] .kfy-np__progress,
+.kfy-np[data-state="empty"] .kfy-np__controls,
+.kfy-np[data-state="empty"] .kfy-np__like {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Narrower windows: drop the less important parts first. */
+@container (max-width: 780px) {
+  .kfy-np__volume {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .kfy-np {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .kfy-np__art .kfy-art {
+    width: 56px;
+    height: 56px;
+  }
+  .kfy-np__extras {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  #kfy-app .kfy-np__toggle,
+  .kfy-np__time {
+    display: none;
+  }
+}
+
+/* Large card on the home screen: artwork on top, everything centred. */
+#kfy-app.is-np-big .kfy-np {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "art" "meta" "progress" "controls" "extras";
+  gap: 0;
+  /* Shrinks on short windows so the whole card always fits. */
+  width: clamp(260px, calc(100vh - 380px), var(--kfy-card-max, 380px));
+  padding: 14px 14px 16px;
+  border-radius: calc(var(--kfy-radius) + 8px);
+  text-align: center;
+}
+
+#kfy-app.is-np-big .kfy-np__body {
+  display: contents;
+}
+
+#kfy-app.is-np-big .kfy-np__art {
+  grid-area: art;
+}
+
+#kfy-app.is-np-big .kfy-np__art .kfy-art {
+  width: 100%;
+  height: auto;
+  border-radius: var(--kfy-radius);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+#kfy-app.is-np-big .kfy-np__meta {
+  grid-area: meta;
+  align-items: center;
+  margin-top: 16px;
+}
+
+#kfy-app.is-np-big .kfy-np__title {
+  max-width: 100%;
+  font-size: 17px;
+}
+
+#kfy-app.is-np-big .kfy-np__artists {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 13.5px;
+}
+
+#kfy-app.is-np-big .kfy-np__progress {
+  grid-area: progress;
+  margin-top: 14px;
+}
+
+#kfy-app.is-np-big .kfy-np__controls {
+  grid-area: controls;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#kfy-app.is-np-big .kfy-np__play {
+  width: 54px;
+  height: 54px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--kfy-text);
+  backdrop-filter: blur(10px);
+}
+
+#kfy-app.is-np-big .kfy-np__play:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: var(--kfy-text);
+}
+
+#kfy-app.is-np-big .kfy-np__extras {
+  grid-area: extras;
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+#kfy-app.is-np-big .kfy-np__volume {
+  display: flex;
+  width: 120px;
+}
+
+#kfy-app.is-np-big .kfy-np__toggle,
+#kfy-app.is-np-big .kfy-np__time {
+  display: inline-grid;
+}
+
+/* Sliders (progress and volume) */
+.kfy-slider {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 16px;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.kfy-slider__track {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.kfy-slider__fill {
+  width: calc(var(--kfy-value, 0) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kfy-text);
+}
+
+.kfy-slider__knob {
+  position: absolute;
+  left: calc(var(--kfy-value, 0) * 100%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(var(--kfy-ly-hi, 255, 255, 255));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  transform: translateX(-50%) scale(0);
+  transition: transform var(--kfy-speed) var(--kfy-ease);
+}
+
+.kfy-slider:hover .kfy-slider__fill,
+.kfy-slider.is-dragging .kfy-slider__fill,
+.kfy-slider:focus-visible .kfy-slider__fill {
+  background: var(--kfy-accent);
+}
+
+.kfy-slider:hover .kfy-slider__knob,
+.kfy-slider.is-dragging .kfy-slider__knob,
+.kfy-slider:focus-visible .kfy-slider__knob {
+  transform: translateX(-50%) scale(1);
+}
+
+/* --------------------------------------------------------------------------
+ * 8. Pages
+ * ------------------------------------------------------------------------ */
+.kfy-view {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+  container-type: inline-size;
+}
+
+.kfy-page {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
+}
+
+.kfy-greeting {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Shelves and cards */
+.kfy-shelf__title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.kfy-shelf__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 8px;
+}
+
+.kfy-card {
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--kfy-radius);
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+.kfy-card:hover,
+.kfy-card:focus-visible {
+  background: var(--kfy-hover);
+}
+
+.kfy-card__art {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.kfy-card__art .kfy-art {
+  width: 100%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+#kfy-app .kfy-card__play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 46px;
+  height: 46px;
+  background: var(--kfy-accent);
+  color: #111;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+#kfy-app .kfy-card:hover .kfy-card__play,
+#kfy-app .kfy-card:focus-visible .kfy-card__play {
+  opacity: 1;
+  transform: none;
+}
+
+#kfy-app .kfy-card__play:hover {
+  background: var(--kfy-accent);
+  color: #111;
+  transform: scale(1.06);
+}
+
+.kfy-card__title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kfy-card__subtitle {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.kfy-card.is-current .kfy-card__title {
+  color: var(--kfy-accent);
+}
+
+/* Search results: top result beside the songs */
+.kfy-search-top {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 24px;
+}
+
+@container (max-width: 760px) {
+  .kfy-search-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Page header (playlist / album / artist) */
+.kfy-page-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+}
+
+.kfy-page-header__text {
+  min-width: 0;
+}
+
+.kfy-page-header__label {
+  color: var(--kfy-subtext);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kfy-page-header__title {
+  display: -webkit-box;
+  margin: 6px 0 8px;
+  overflow: hidden;
+  font-size: clamp(28px, 6cqw, 64px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.kfy-page-header__description {
+  display: -webkit-box;
+  margin: 0 0 6px;
+  overflow: hidden;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+  user-select: text;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.kfy-page-header__meta {
+  color: var(--kfy-subtext);
+  font-size: 13.5px;
+}
+
+.kfy-page-header__actions {
+  margin-top: 18px;
+}
+
+#kfy-app .kfy-play-big {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kfy-accent);
+  color: #111;
+  box-shadow: 0 8px 24px rgba(var(--kfy-accent-rgb), 0.35);
+  cursor: pointer;
+  transition: transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-play-big:hover {
+  transform: scale(1.06);
+}
+
+#kfy-app .kfy-play-big .kfy-icon {
+  width: 24px;
+  height: 24px;
+}
+
+@container (max-width: 640px) {
+  .kfy-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .kfy-art--hero {
+    width: 160px;
+    height: 160px;
+  }
+}
+
+/* Track list */
+.kfy-tracks {
+  display: flex;
+  flex-direction: column;
+}
+
+.kfy-track {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 4fr) minmax(0, 3fr) 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: var(--kfy-radius-sm);
+  outline-offset: -2px;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+.kfy-tracks--no-album .kfy-track {
+  grid-template-columns: 40px minmax(0, 1fr) 64px;
+}
+
+.kfy-track:hover,
+.kfy-track:focus-visible {
+  background: var(--kfy-hover);
+}
+
+.kfy-track__index {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  color: var(--kfy-subtext);
+  font-variant-numeric: tabular-nums;
+}
+
+#kfy-app .kfy-track__play {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  color: var(--kfy-text);
+  opacity: 0;
+}
+
+.kfy-track:hover .kfy-track__number,
+.kfy-track:focus-visible .kfy-track__number {
+  opacity: 0;
+}
+
+#kfy-app .kfy-track:hover .kfy-track__play,
+#kfy-app .kfy-track:focus-visible .kfy-track__play {
+  opacity: 1;
+}
+
+.kfy-track__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kfy-track__text {
+  min-width: 0;
+}
+
+.kfy-track__name,
+.kfy-track__artists,
+#kfy-app .kfy-track__album {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kfy-track__name {
+  font-size: 14.5px;
+}
+
+.kfy-track__artists,
+#kfy-app .kfy-track__album {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+.kfy-track__duration {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.kfy-track.is-current .kfy-track__name,
+.kfy-track.is-current .kfy-track__number {
+  color: var(--kfy-accent);
+}
+
+.kfy-badge {
+  display: inline-grid;
+  place-items: center;
+  height: 15px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #111;
+  font-size: 9px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+#kfy-app .kfy-load-more {
+  align-self: center;
+}
+
+@container (max-width: 640px) {
+  .kfy-track {
+    grid-template-columns: 32px minmax(0, 1fr) 52px;
+  }
+  #kfy-app .kfy-track__album {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 9. States
+ * ------------------------------------------------------------------------ */
+.kfy-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 64px 24px;
+  color: var(--kfy-subtext);
+  text-align: center;
+}
+
+.kfy-state__title {
+  margin: 0;
+  color: var(--kfy-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.kfy-state__text {
+  max-width: 440px;
+  margin: 0 0 8px;
+  user-select: text;
+}
+
+.kfy-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: var(--kfy-accent);
+  border-radius: 50%;
+  animation: kfy-spin 0.8s linear infinite;
+}
+
+@keyframes kfy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kfy-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  max-width: calc(100% - 48px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #111;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--kfy-shadow);
+  transform: translateX(-50%);
+  animation: kfy-rise 0.25s var(--kfy-ease);
+  transition: opacity 0.3s;
+}
+
+.kfy-toast.is-leaving {
+  opacity: 0;
+}
+
+@keyframes kfy-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 10. Settings page (80-settings-panel.js) and colour picker
+ *     Modelled on Spotify's own settings page: one column, bold section
+ *     headings, plain rows, pill chips, thin sliders, outline buttons.
+ * ------------------------------------------------------------------------ */
+.kfy-settings {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 8px 64px;
+}
+
+.kfy-settings__title {
+  margin: 12px 0 8px;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.kfy-settings__section {
+  margin-top: 32px;
+}
+
+.kfy-settings__section h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.kfy-settings__note {
+  margin: 4px 0 8px;
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+.kfy-settings__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.kfy-row {
+  position: relative; /* anchors the colour picker */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 48px;
+  padding: 6px 0;
+}
+
+.kfy-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kfy-row__label {
+  color: var(--kfy-subtext);
+  font-size: 14px;
+}
+
+.kfy-row__hint {
+  color: var(--kfy-faint);
+  font-size: 12.5px;
+}
+
+.kfy-row__control {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+}
+
+/* Toggle switch (Spotify style) */
+#kfy-app .kfy-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 19px;
+  margin: 0;
+  border-radius: 999px;
+  background: #727272;
+  appearance: none;
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #121212;
+  transition: transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-switch:hover {
+  background: #8a8a8a;
+}
+
+#kfy-app .kfy-switch:checked {
+  background: var(--kfy-accent);
+}
+
+#kfy-app .kfy-switch:checked::after {
+  transform: translateX(15px);
+}
+
+/* Choice chips (one selected), like Spotify's filter chips */
+#kfy-app .kfy-chips--choice {
+  padding: 0;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+#kfy-app .kfy-chips--choice .kfy-chip {
+  height: 32px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 14px;
+}
+
+#kfy-app .kfy-chips--choice .kfy-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#kfy-app .kfy-chips--choice .kfy-chip.is-active {
+  background: var(--kfy-text);
+  color: #000;
+}
+
+/* Thin slider: white fill, accent on hover, knob appears on hover */
+.kfy-range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#kfy-app .kfy-range {
+  --fill: 50%;
+  width: 180px;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--kfy-text) var(--fill), rgba(255, 255, 255, 0.3) var(--fill));
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-range:hover {
+  background: linear-gradient(90deg, var(--kfy-accent) var(--fill), rgba(255, 255, 255, 0.3) var(--fill));
+}
+
+#kfy-app .kfy-range::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: opacity var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-range:hover::-webkit-slider-thumb,
+#kfy-app .kfy-range:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.kfy-range__value {
+  min-width: 40px;
+  color: var(--kfy-subtext);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Dropdown and text box */
+#kfy-app .kfy-select,
+#kfy-app .kfy-input {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.07);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+#kfy-app .kfy-select {
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23b3b3b3'%3E%3Cpath d='M3 6l5 5 5-5z'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 14px;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-select:hover,
+#kfy-app .kfy-input:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+#kfy-app .kfy-select:focus-visible,
+#kfy-app .kfy-input:focus {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+#kfy-app .kfy-select option {
+  background: #282828;
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-input {
+  width: 220px;
+  user-select: text;
+}
+
+.kfy-image-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Outline pill button (Spotify's secondary button) */
+#kfy-app .kfy-pill-btn {
+  min-height: 32px;
+  padding: 0 16px;
+  border: 1px solid #7c7c7c;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--kfy-speed) var(--kfy-ease), transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-pill-btn:hover {
+  border-color: var(--kfy-text);
+  transform: scale(1.04);
+}
+
+/* Shortcut key */
+#kfy-app .kfy-key {
+  min-width: 110px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-key:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#kfy-app .kfy-key.is-empty {
+  color: var(--kfy-faint);
+  font-weight: 400;
+}
+
+#kfy-app .kfy-key.is-recording {
+  box-shadow: inset 0 0 0 1px var(--kfy-accent);
+  color: var(--kfy-accent);
+}
+
+/* Quick looks: small cards like Spotify's */
+.kfy-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+#kfy-app .kfy-look {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-look:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.kfy-look__preview {
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* Colour choices: base colours + rainbow "custom" swatch */
+.kfy-colours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+#kfy-app .kfy-colour-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-colour-dot:hover {
+  transform: scale(1.12);
+}
+
+#kfy-app .kfy-colour-dot.is-active {
+  outline: 2px solid var(--kfy-text);
+  outline-offset: 3px;
+}
+
+/* "Album colour": the current cover; while it's chosen, the other
+ * swatches don't show as selected. */
+#kfy-app .kfy-colour-dot--album {
+  background: conic-gradient(#ff9a5a, #d64b8a, #5b3db8, #ff9a5a) center / cover;
+  background-size: cover;
+}
+
+#kfy-app .kfy-colours.is-album .kfy-colour-dot.is-active:not(.kfy-colour-dot--album) {
+  outline: none;
+}
+
+#kfy-app .kfy-colours.is-album .kfy-colour-dot--custom .kfy-colour-dot__inner {
+  background: #1a1a1a !important;
+}
+
+#kfy-app .kfy-colour-dot--custom {
+  background: conic-gradient(#ff4d4d, #ffd93d, #1ed760, #2ee6c5, #4cc2ff, #9d8cff, #ff6b9a, #ff4d4d);
+  box-shadow: none;
+}
+
+.kfy-colour-dot__inner {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #1a1a1a;
+}
+
+#kfy-app .kfy-gradient-dot {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-gradient-dot:hover {
+  transform: scale(1.1);
+}
+
+/* The custom colour picker: a small menu like Spotify's context menus */
+.kfy-cp {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 240px;
+  padding: 12px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface-strong);
+  -webkit-backdrop-filter: var(--kfy-glass);
+  backdrop-filter: var(--kfy-glass);
+  box-shadow: var(--kfy-shadow);
+  animation: kfy-fade 120ms ease-out;
+}
+
+@keyframes kfy-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.kfy-cp__shade {
+  position: relative;
+  height: 140px;
+  border-radius: 4px;
+  background-image: linear-gradient(0deg, #000, transparent), linear-gradient(90deg, #fff, rgba(255, 255, 255, 0));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.kfy-cp__marker,
+.kfy-cp__hue-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.kfy-cp__hue {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.kfy-cp__hue-thumb {
+  top: 50%;
+}
+
+.kfy-cp__hex-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kfy-cp__hash {
+  color: var(--kfy-subtext);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#kfy-app .kfy-cp__hex {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  text-transform: lowercase;
+  user-select: text;
+}
+
+#kfy-app .kfy-cp__hex:focus {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Recent searches (65-search.js): a list under the search bar */
+.kfy-search-wrap {
+  position: relative;
+}
+
+.kfy-recent {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  max-height: min(440px, 60vh);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--kfy-line);
+  border-radius: calc(var(--kfy-radius) + 6px);
+  background: var(--kfy-surface-strong);
+  -webkit-backdrop-filter: var(--kfy-glass);
+  backdrop-filter: var(--kfy-glass);
+  box-shadow: var(--kfy-shadow);
+  animation: kfy-fade 120ms ease-out;
+}
+
+/* Scrolls with the wheel, without a visible scrollbar. */
+.kfy-recent,
+.kfy-queue__body {
+  scrollbar-width: none;
+}
+
+#kfy-app .kfy-recent::-webkit-scrollbar,
+#kfy-app .kfy-queue__body::-webkit-scrollbar {
+  display: none;
+}
+
+.kfy-recent[hidden] {
+  display: none;
+}
+
+.kfy-recent__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 8px 10px;
+  color: var(--kfy-subtext);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#kfy-app .kfy-recent__clear {
+  border: 0;
+  background: none;
+  color: var(--kfy-subtext);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-recent__clear:hover {
+  color: var(--kfy-text);
+  text-decoration: underline;
+}
+
+.kfy-recent__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kfy-recent__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--kfy-radius-sm);
+  cursor: pointer;
+}
+
+.kfy-recent__item:hover,
+.kfy-recent__item:focus-visible {
+  background: var(--kfy-hover);
+  outline: none;
+}
+
+.kfy-recent__art-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Play button over the picture, shown when you point at the row. */
+#kfy-app .kfy-recent__play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--kfy-radius-sm) * 0.7);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-recent__play:hover {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+#kfy-app .kfy-recent__art-wrap:has(.kfy-art--round) .kfy-recent__play {
+  border-radius: 50%;
+}
+
+#kfy-app .kfy-recent__item:hover .kfy-recent__play,
+#kfy-app .kfy-recent__play:focus-visible {
+  opacity: 1;
+}
+
+#kfy-app .kfy-recent__art {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: calc(var(--kfy-radius-sm) * 0.7);
+}
+
+#kfy-app .kfy-recent__art.kfy-art--round {
+  border-radius: 50%;
+}
+
+.kfy-recent__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kfy-recent__name,
+.kfy-recent__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfy-recent__name {
+  font-size: 15px;
+}
+
+.kfy-recent__sub {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+.kfy-recent__empty {
+  margin: 0;
+  padding: 4px 8px 10px;
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+/* Remove (X) at the end of each row: grey, white on hover, like Spotify. */
+#kfy-app .kfy-recent__remove {
+  width: 32px;
+  height: 32px;
+  color: var(--kfy-subtext);
+}
+
+#kfy-app .kfy-recent__remove:hover {
+  background: none;
+  color: var(--kfy-text);
+  transform: scale(1.06);
+}
+
+#kfy-app .kfy-recent__remove .kfy-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* --------------------------------------------------------------------------
+ * Player styles for the big card on the home screen
+ * (#kfy-app[data-np-style], chosen in Settings > Now Playing)
+ * ------------------------------------------------------------------------ */
+
+/* Vinyl: a black record with grooves and a sheen; the cover is the label
+ * in the middle and spins while music plays. */
+#kfy-app.is-np-big[data-np-style="vinyl"] .kfy-np__art,
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 31%, rgba(255, 255, 255, 0.07) 31.5% 32%, transparent 32.5%),
+    repeating-radial-gradient(circle, #111 0 1px, #1a1a1a 1.5px 3px),
+    #111;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 6px #0b0b0b;
+}
+
+/* Light catching the grooves (stays still while the label turns). */
+#kfy-app.is-np-big[data-np-style="vinyl"] .kfy-np__art::after,
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, transparent 0 8%, rgba(255, 255, 255, 0.12) 12%, transparent 18% 50%, rgba(255, 255, 255, 0.09) 62%, transparent 68%);
+  pointer-events: none;
+}
+
+#kfy-app.is-np-big[data-np-style="vinyl"] .kfy-np__art .kfy-art,
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np__art .kfy-art {
+  position: relative;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6);
+  animation: kfy-spin 4.5s linear infinite;
+  animation-play-state: paused;
+}
+
+/* The spindle hole */
+#kfy-app.is-np-big[data-np-style="vinyl"] .kfy-np__art .kfy-art::after,
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np__art .kfy-art::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9%;
+  height: 9%;
+  border-radius: 50%;
+  background: #0b0b0b;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15);
+  transform: translate(-50%, -50%);
+}
+
+#kfy-app.is-np-big[data-np-style="vinyl"] .kfy-np.is-playing .kfy-np__art .kfy-art,
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np.is-playing .kfy-np__art .kfy-art {
+  animation-play-state: running;
+}
+
+/* In the slim bar, vinyl mode shows a small spinning round cover. */
+#kfy-app:not(.is-np-big)[data-np-style="vinyl"] .kfy-np__art .kfy-art,
+#kfy-app:not(.is-np-big)[data-np-style="record"] .kfy-np__art .kfy-art,
+#kfy-app:not(.is-np-big)[data-np-style="cd"] .kfy-np__art .kfy-art {
+  border-radius: 50%;
+  animation: kfy-spin 4.5s linear infinite;
+  animation-play-state: paused;
+}
+
+#kfy-app:not(.is-np-big)[data-np-style="vinyl"] .kfy-np.is-playing .kfy-np__art .kfy-art,
+#kfy-app:not(.is-np-big)[data-np-style="record"] .kfy-np.is-playing .kfy-np__art .kfy-art,
+#kfy-app:not(.is-np-big)[data-np-style="cd"] .kfy-np.is-playing .kfy-np__art .kfy-art {
+  animation-play-state: running;
+}
+
+@keyframes kfy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Minimal: no card at all, just a bigger cover and the controls. */
+#kfy-app.is-np-big[data-np-style="minimal"] .kfy-np {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#kfy-app.is-np-big[data-np-style="minimal"] .kfy-np__art .kfy-art {
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+}
+
+#kfy-app.is-np-big[data-np-style="minimal"] .kfy-np__title {
+  font-size: 20px;
+}
+
+/* Cover: the cover fills the whole card; the details sit on a dark fade
+ * at the bottom. */
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np {
+  position: relative;
+  grid-template-rows: 1fr auto auto auto auto;
+  grid-template-areas: "." "meta" "progress" "controls" "extras";
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  padding: 16px 16px 14px;
+  background: #111;
+}
+
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np__art {
+  position: absolute;
+  inset: 0;
+}
+
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np__art .kfy-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np__art .kfy-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, 0.55) 58%, rgba(0, 0, 0, 0.88));
+  pointer-events: none;
+}
+
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np > :not(.kfy-np__art),
+#kfy-app.is-np-big[data-np-style="cover"] .kfy-np__body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ambient: a soft glow in the cover's own colours spills out behind it. */
+#kfy-app.is-np-big[data-np-style="ambient"] .kfy-np {
+  overflow: visible;
+}
+
+#kfy-app.is-np-big[data-np-style="ambient"] .kfy-np__art {
+  position: relative;
+  isolation: isolate;
+}
+
+#kfy-app.is-np-big[data-np-style="ambient"] .kfy-np__art::before {
+  content: "";
+  position: absolute;
+  inset: 6% 4% -6%;
+  z-index: -1;
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-np-art) center / cover;
+  filter: blur(38px) saturate(1.8);
+  opacity: 0.85;
+  transition: background-image 600ms ease;
+}
+
+#kfy-app.is-np-big[data-np-style="ambient"] .kfy-np__art .kfy-art {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Glass: extra frosted card with a soft light along the top edge. */
+#kfy-app.is-np-big[data-np-style="glass"] .kfy-np {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%), rgba(var(--kfy-accent-rgb), 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 30px 80px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(40px) saturate(180%);
+}
+
+#kfy-app.is-np-big[data-np-style="glass"] .kfy-np__art .kfy-art {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* Settings: style cards with tiny drawings */
+.kfy-npstyles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+#kfy-app .kfy-npstyle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--kfy-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--kfy-speed) var(--kfy-ease), box-shadow var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-npstyle:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+#kfy-app .kfy-npstyle.is-active {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 2px var(--kfy-text);
+}
+
+.kfy-npstyle__name {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.kfy-npstyle__hint {
+  color: var(--kfy-subtext);
+  font-size: 12px;
+}
+
+/* The tiny drawing: a little card with a cover and two text lines. */
+.kfy-npstyle__thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  height: 92px;
+  padding: 10px 0 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #3a2a5a, #12202a);
+}
+
+.kfy-npstyle__art {
+  width: 46px;
+  height: 46px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #ff9a5a, #d64b8a 55%, #5b3db8);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.kfy-npstyle__line {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.kfy-npstyle__line--short {
+  width: 28px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.kfy-npstyle__thumb--classic::before,
+.kfy-npstyle__thumb--glass::before {
+  content: "";
+  position: absolute;
+  inset: 5px 30% -10px;
+  z-index: 0;
+  border-radius: 6px;
+  background: rgba(10, 10, 14, 0.55);
+}
+
+.kfy-npstyle__thumb--glass::before {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
+}
+
+.kfy-npstyle__thumb > * {
+  position: relative;
+  z-index: 1;
+}
+
+.kfy-npstyle__thumb--vinyl .kfy-npstyle__art {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0b0b0b 0 6%, transparent 7%),
+    radial-gradient(circle, #d64b8a 0 30%, transparent 31%),
+    repeating-radial-gradient(circle, #111 0 1px, #222 1.5px 2.5px);
+  animation: kfy-spin 4s linear infinite;
+}
+
+.kfy-npstyle__thumb--cover {
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.75)), linear-gradient(135deg, #ff9a5a, #d64b8a 55%, #5b3db8);
+}
+
+.kfy-npstyle__thumb--cover .kfy-npstyle__art {
+  display: none;
+}
+
+.kfy-npstyle__thumb--ambient .kfy-npstyle__art {
+  box-shadow: 0 0 22px 6px rgba(214, 75, 138, 0.7);
+}
+
+/* --------------------------------------------------------------------------
+ * Queue panel (64-queue.js): slides in from the right, below the title bar
+ * ------------------------------------------------------------------------ */
+.kfy-queue {
+  position: absolute;
+  top: calc(var(--kfy-titlebar-h) + 8px);
+  right: 8px;
+  bottom: 8px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100% - 32px));
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
+  box-shadow: -18px 0 60px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateX(calc(100% + 24px));
+  visibility: hidden;
+  transition: transform 380ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 250ms var(--kfy-ease), visibility 0s linear 380ms;
+}
+
+.kfy-queue.is-open {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: transform 380ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 250ms var(--kfy-ease);
+}
+
+.kfy-queue__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 10px 6px 18px;
+}
+
+.kfy-queue__top h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.kfy-queue__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 12px;
+}
+
+.kfy-queue__section + .kfy-queue__section {
+  margin-top: 18px;
+}
+
+.kfy-queue__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 6px;
+}
+
+.kfy-queue__head h3 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kfy-app .kfy-queue__clear {
+  flex-shrink: 0;
+  border: 0;
+  background: none;
+  color: var(--kfy-subtext);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-queue__clear:hover {
+  color: var(--kfy-text);
+  text-decoration: underline;
+}
+
+.kfy-queue__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kfy-queue__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.kfy-queue__item:hover,
+.kfy-queue__item:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  outline: none;
+}
+
+.kfy-queue__item.is-current {
+  cursor: default;
+}
+
+.kfy-queue__item.is-current .kfy-queue__name {
+  color: var(--kfy-accent);
+}
+
+.kfy-queue__art-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+#kfy-app .kfy-queue__art {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+}
+
+/* Play icon over the cover on hover */
+#kfy-app .kfy-queue__play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-queue__item:hover .kfy-queue__play {
+  opacity: 1;
+}
+
+/* Little bouncing bars on the song that's playing */
+.kfy-queue__eq {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.kfy-queue__eq i {
+  width: 4px;
+  height: 30%;
+  border-radius: 2px;
+  background: var(--kfy-accent);
+}
+
+.kfy-queue.is-playing .kfy-queue__eq i {
+  animation: kfy-eq 900ms ease-in-out infinite;
+}
+
+.kfy-queue__eq i:nth-child(2) {
+  animation-delay: -300ms;
+}
+
+.kfy-queue__eq i:nth-child(3) {
+  animation-delay: -600ms;
+}
+
+@keyframes kfy-eq {
+  0%, 100% { height: 25%; }
+  50% { height: 90%; }
+}
+
+.kfy-queue__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kfy-queue__name,
+.kfy-queue__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfy-queue__name {
+  font-size: 14.5px;
+}
+
+.kfy-queue__sub {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+.kfy-queue__time {
+  flex-shrink: 0;
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remove (X): grey, white on hover, like Spotify */
+#kfy-app .kfy-queue__remove {
+  width: 30px;
+  height: 30px;
+  color: var(--kfy-faint);
+  opacity: 0;
+}
+
+#kfy-app .kfy-queue__item:hover .kfy-queue__remove,
+#kfy-app .kfy-queue__remove:focus-visible {
+  opacity: 1;
+}
+
+#kfy-app .kfy-queue__remove:hover {
+  background: none;
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-queue__remove .kfy-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.kfy-queue__empty {
+  margin: 24px 12px;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+}
+
+/* --------------------------------------------------------------------------
+ * Lyrics panel (62-lyrics.js), next to the big card on the home screen
+ * ------------------------------------------------------------------------ */
+
+/* The home row holds up to three things side by side:
+ *   side panel (67-home.js) | player card | lyrics (62-lyrics.js)
+ * Lyrics and the side panel take the row's height (their insides are
+ * positioned or scroll, so they never stretch it). */
+.kfy-np-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.kfy-ly-slot,
+.kfy-side-slot {
+  display: none;
+}
+
+#kfy-app.is-home.is-lyrics-open .kfy-ly-slot {
+  display: block;
+  position: relative;
+  grid-area: lyrics;
+  min-height: 0;
+  animation: kfy-ly-in 500ms var(--kfy-ease) both;
+}
+
+#kfy-app.is-home.has-side .kfy-side-slot {
+  display: block;
+  position: relative;
+  grid-area: side;
+  min-height: 0;
+  animation: kfy-side-in 500ms var(--kfy-ease) both;
+}
+
+.kfy-np-row > .kfy-np-slot {
+  grid-area: card;
+}
+
+@keyframes kfy-ly-in {
+  from { opacity: 0; transform: translateX(-16px); }
+}
+
+@keyframes kfy-side-in {
+  from { opacity: 0; transform: translateX(16px); }
+}
+
+#kfy-app.is-home.is-lyrics-open .kfy-np-row,
+#kfy-app.is-home.has-side .kfy-np-row {
+  display: grid;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(28px, 4cqi, 64px);
+  max-width: 1400px;
+  padding: 0 24px;
+}
+
+/* Big card + lyrics: two equal halves, so the pair sits centred. */
+#kfy-app.is-np-big.is-lyrics-open:not(.has-side) .kfy-np-row {
+  grid-template-areas: "card lyrics";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5cqi, 80px);
+  max-width: 1240px;
+}
+
+#kfy-app.is-np-big.is-lyrics-open:not(.has-side) .kfy-np-slot {
+  justify-content: flex-end;
+}
+
+/* Big card + side panel: the card stays in the middle. */
+#kfy-app.is-np-big.has-side:not(.is-lyrics-open) .kfy-np-row {
+  grid-template-areas: "side card .";
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+#kfy-app.is-np-big.has-side:not(.is-lyrics-open) .kfy-side-slot {
+  justify-self: end;
+  width: min(300px, 100%);
+}
+
+/* Big card + side panel + lyrics */
+#kfy-app.is-np-big.has-side.is-lyrics-open .kfy-np-row {
+  grid-template-areas: "side card lyrics";
+  grid-template-columns: minmax(220px, 290px) auto minmax(0, 1fr);
+}
+
+/* Player as a bar (top or bottom): the home row gets the free height. */
+#kfy-app.is-home:not(.is-np-big) .kfy-np-row {
+  flex: 1;
+  min-height: 0;
+  max-height: 720px;
+}
+
+#kfy-app.is-home:not(.is-np-big).is-lyrics-open:not(.has-side) .kfy-np-row {
+  grid-template-areas: "lyrics";
+  grid-template-columns: minmax(0, 760px);
+}
+
+#kfy-app.is-home:not(.is-np-big).has-side.is-lyrics-open .kfy-np-row {
+  grid-template-areas: "side lyrics";
+  grid-template-columns: minmax(240px, 320px) minmax(0, 760px);
+}
+
+#kfy-app.is-home:not(.is-np-big).has-side:not(.is-lyrics-open) .kfy-np-row {
+  grid-template-areas: "side";
+  grid-template-columns: minmax(0, 380px);
+}
+
+/* Narrower windows: the side panel goes first, then lyrics move under. */
+@container (max-width: 1000px) {
+  #kfy-app.is-np-big.has-side .kfy-side-slot {
+    display: none;
+  }
+
+  #kfy-app.is-np-big.has-side:not(.is-lyrics-open) .kfy-np-row {
+    display: flex;
+  }
+
+  #kfy-app.is-np-big.has-side.is-lyrics-open .kfy-np-row {
+    grid-template-areas: "card lyrics";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  #kfy-app.is-home:not(.is-np-big).has-side.is-lyrics-open .kfy-np-row {
+    grid-template-areas: "lyrics";
+    grid-template-columns: minmax(0, 760px);
+  }
+
+  #kfy-app.is-home:not(.is-np-big).has-side.is-lyrics-open .kfy-side-slot {
+    display: none;
+  }
+}
+
+@container (max-width: 820px) {
+  #kfy-app.is-home.is-np-big.is-lyrics-open .kfy-np-row {
+    grid-template-areas: "card" "lyrics";
+    grid-template-columns: minmax(0, 520px);
+    grid-template-rows: auto 34vh;
+  }
+
+  #kfy-app.is-home.is-np-big.is-lyrics-open .kfy-np-slot {
+    justify-content: center;
+  }
+}
+
+/* The panel reaches 40px past its column on both sides, and the text is
+ * padded back in by the same amount, so blurred and glowing lines have
+ * room to spread instead of being cut off at the edges. */
+.kfy-ly {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40px;
+  right: -40px;
+  max-width: 660px;
+}
+
+
+
+.kfy-ly__scroll {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* Soft fade at the top and bottom edges. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 6%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 6%, #000 78%, transparent 100%);
+}
+
+#kfy-app .kfy-ly__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Small gap at the top so lyrics start at the top; a big one at the bottom
+ * so the last lines can still scroll up to the "current line" spot. */
+.kfy-ly__body {
+  padding: 24px 40px 60%;
+  text-align: left;
+}
+
+/* One lyric line. --d = distance from the line being sung (0-4). */
+.kfy-ly__line {
+  --d: 0;
+  margin: 0;
+  padding: 10px 0;
+  font-size: calc(clamp(24px, 2.6vw, 36px) * var(--kfy-ly-scale, 1));
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--kfy-text);
+  transform-origin: left center;
+  user-select: none;
+  transition: transform 700ms cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 600ms var(--kfy-ease), filter 600ms var(--kfy-ease);
+}
+
+.kfy-ly__body.is-synced .kfy-ly__line {
+  cursor: pointer;
+  opacity: calc(0.62 - var(--d) * 0.1);
+  filter: blur(calc(var(--d) * 0.7px));
+  transform: scale(0.94);
+}
+
+.kfy-ly__body.is-synced .kfy-ly__line:hover {
+  opacity: 0.8;
+  filter: none;
+}
+
+/* The glow sits on the whole line. (A filter on each word would break the
+ * word "fill" effect in Spotify's browser and show a grey box instead.) */
+.kfy-ly__body.is-synced .kfy-ly__line.is-active {
+  opacity: 1;
+  filter: drop-shadow(0 0 18px rgba(var(--kfy-ly-hi, 255, 255, 255), 0.28));
+  transform: scale(1);
+}
+
+#kfy-app.kfy-ly-noblur .kfy-ly__body.is-synced .kfy-ly__line:not(.is-active) {
+  filter: none;
+}
+
+#kfy-app[data-ly-align="center"] .kfy-ly__line {
+  text-align: center;
+  transform-origin: center;
+}
+
+#kfy-app[data-ly-align="center"] .kfy-ly__dots {
+  margin: 0 auto;
+  transform-origin: center;
+}
+
+#kfy-app[data-ly-align="center"] .kfy-ly__message,
+#kfy-app[data-ly-align="center"] .kfy-ly__credit {
+  align-items: center;
+  text-align: center;
+}
+
+/* Karaoke: each word fills with light as it's sung (--p goes 0 to 1). */
+.kfy-ly__word {
+  --p: 0;
+  display: inline-block;
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    rgb(var(--kfy-ly-hi, 255, 255, 255)) calc(var(--p) * 130% - 30%),
+    rgba(255, 255, 255, 0.38) calc(var(--p) * 130%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: transform 400ms var(--kfy-ease), text-shadow 400ms var(--kfy-ease);
+}
+
+/* Sung words in the current line lift a touch. */
+.kfy-ly__line.is-active .kfy-ly__word {
+  transform: translateY(calc(var(--p) * -2px));
+}
+
+/* "Word by word" off: the whole current line lights up at once. */
+#kfy-app.kfy-ly-lines .kfy-ly__line.is-active .kfy-ly__word {
+  --p: 1 !important;
+  transform: none;
+}
+
+/* Unsynced lyrics: just clean, readable text. */
+.kfy-ly__body:not(.is-synced) .kfy-ly__line {
+  font-size: clamp(20px, 2vw, 26px);
+  opacity: 0.9;
+}
+
+/* Instrumental break: three dots that fill up and breathe. */
+.kfy-ly__gap {
+  display: flex;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: height 500ms var(--kfy-ease), opacity 400ms var(--kfy-ease);
+}
+
+.kfy-ly__gap.is-active {
+  height: 64px;
+  opacity: 1;
+}
+
+.kfy-ly__gap.is-active.is-ending {
+  opacity: 0;
+}
+
+.kfy-ly__dots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 4px;
+  transform-origin: left center;
+  animation: kfy-ly-breathe 2.4s ease-in-out infinite;
+}
+
+.kfy-ly__dot {
+  --p: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: calc(0.3 + var(--p) * 0.7);
+  transform: scale(calc(0.8 + var(--p) * 0.2));
+  box-shadow: 0 0 calc(var(--p) * 14px) rgba(255, 255, 255, 0.5);
+}
+
+@keyframes kfy-ly-breathe {
+  50% { transform: scale(1.12); }
+}
+
+/* Messages (loading, no lyrics, errors): centred in the panel. */
+.kfy-ly__body.is-message {
+  display: grid;
+  min-height: 100%;
+  padding: 0 40px;
+  place-items: center;
+}
+
+.kfy-ly__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+  text-align: center;
+}
+
+.kfy-ly__message-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--kfy-hover);
+  color: var(--kfy-subtext);
+}
+
+.kfy-ly__message-icon .kfy-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.kfy-ly__message strong {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.kfy-ly__message > span:last-child:not(.kfy-ly__message-icon) {
+  color: var(--kfy-subtext);
+  font-size: 14px;
+}
+
+/* "Not synced" notice above lyrics that can't follow the song. */
+.kfy-ly__notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius-sm);
+  background: var(--kfy-hover);
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+.kfy-ly__notice .kfy-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.kfy-ly__credit {
+  margin: 36px 0 0;
+  font-size: 12px;
+  color: var(--kfy-faint);
+}
+
+/* --------------------------------------------------------------------------
+ * Player position: bar along the bottom (#kfy-app[data-np-place="bottom"])
+ * Like Spotify's own: song on the left, controls in the middle over the
+ * progress bar, extra buttons on the right.
+ * ------------------------------------------------------------------------ */
+.kfy-dock {
+  display: none;
+  grid-column: 1 / -1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+#kfy-app[data-np-place="bottom"] {
+  grid-template-rows: var(--kfy-titlebar-h) minmax(0, 1fr) auto;
+}
+
+#kfy-app[data-np-place="bottom"] .kfy-dock {
+  display: block;
+}
+
+.kfy-dock .kfy-np {
+  grid-template-columns: 56px minmax(0, 1fr) minmax(300px, 1.4fr) minmax(0, 1fr);
+  grid-template-areas:
+    "art meta controls extras"
+    "art meta progress extras";
+  column-gap: 14px;
+  row-gap: 0;
+  width: 100%;
+  padding: 8px 16px 8px 8px;
+}
+
+.kfy-dock .kfy-np__body {
+  display: contents;
+}
+
+.kfy-dock .kfy-np__art {
+  grid-area: art;
+}
+
+.kfy-dock .kfy-np__art .kfy-art {
+  width: 56px;
+  height: 56px;
+}
+
+.kfy-dock .kfy-np__meta {
+  grid-area: meta;
+}
+
+.kfy-dock .kfy-np__controls {
+  grid-area: controls;
+  justify-content: center;
+}
+
+#kfy-app .kfy-dock .kfy-np__play {
+  width: 36px;
+  height: 36px;
+}
+
+#kfy-app .kfy-dock .kfy-np__play .kfy-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.kfy-dock .kfy-np__progress {
+  grid-area: progress;
+  margin-top: 0;
+}
+
+.kfy-dock .kfy-np__extras {
+  grid-area: extras;
+  justify-content: flex-end;
+}
+
+/* The bottom bar has room: the volume slider always shows. */
+#kfy-app .kfy-dock .kfy-np__volume {
+  width: 96px;
+  margin-left: 6px;
+  opacity: 1;
+}
+
+@container (max-width: 780px) {
+  .kfy-dock .kfy-np {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "art meta controls"
+      "art progress progress";
+  }
+
+  .kfy-dock .kfy-np__extras {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * Home screen extras (67-home.js)
+ * ------------------------------------------------------------------------ */
+
+/* Greeting and clock above the search bar */
+.kfy-greet-slot {
+  display: none;
+  text-align: center;
+}
+
+#kfy-app.is-home .kfy-greet-slot {
+  display: block;
+}
+
+.kfy-greet {
+  animation: kfy-side-in 600ms var(--kfy-ease) both;
+}
+
+#kfy-app .kfy-greet__hello {
+  margin: 0;
+  font-size: clamp(24px, 3cqi, 34px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.kfy-greet__clock {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kfy-greet__time {
+  color: var(--kfy-text);
+  font-weight: 700;
+}
+
+/* With a greeting the big card gets a little smaller, so it still fits. */
+#kfy-app.is-np-big.has-greeting .kfy-np {
+  width: clamp(240px, calc(100vh - 460px), var(--kfy-card-max, 380px));
+}
+
+/* Search bar switched off on the home screen: it folds away, but Ctrl+K
+ * still opens it (it unfolds while you type). */
+#kfy-app.is-home.kfy-home-no-search .kfy-search-slot:not(:focus-within) {
+  height: 0;
+  margin-top: -28px; /* cancels the home screen's gap */
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Side panel: up next and more by the artist */
+.kfy-side {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 14px 8px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface);
+  -webkit-backdrop-filter: var(--kfy-glass);
+  backdrop-filter: var(--kfy-glass);
+  scrollbar-width: none;
+  transform: translateY(-50%);
+}
+
+#kfy-app .kfy-side::-webkit-scrollbar {
+  display: none;
+}
+
+#kfy-app .kfy-side__head {
+  margin: 0;
+  padding: 0 10px 6px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfy-side__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kfy-side__item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--kfy-radius-sm);
+  cursor: pointer;
+}
+
+.kfy-side__item:hover,
+.kfy-side__item:focus-visible {
+  background: var(--kfy-hover);
+}
+
+.kfy-side__art-wrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+
+#kfy-app .kfy-side__art {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+}
+
+#kfy-app .kfy-side__play {
+  position: absolute;
+  inset: 0;
+  width: 40px;
+  height: 40px;
+  padding: 11px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-side__item:hover .kfy-side__play {
+  opacity: 1;
+}
+
+.kfy-side__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kfy-side__name,
+.kfy-side__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kfy-side__name {
+  font-size: 14px;
+}
+
+.kfy-side__sub,
+.kfy-side__time,
+.kfy-side__empty {
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+}
+
+.kfy-side__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.kfy-side__empty {
+  margin: 0;
+  padding: 0 10px;
+}
+
+/* Visualiser under the big card. --h (0 to 1) is each bar's height: set
+ * from Spotify's beat analysis while playing (.is-live), or animated. */
+@property --h {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.25;
+}
+
+.kfy-viz {
+  display: none;
+}
+
+#kfy-app.is-np-big:not([data-viz="off"]) .kfy-viz {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 38px;
+  margin-top: 12px;
+}
+
+.kfy-viz i {
+  flex: 1;
+  max-width: 7px;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(0deg, var(--kfy-accent), rgba(var(--kfy-accent-rgb), 0.35));
+  transform: scaleY(var(--h));
+  transform-origin: bottom;
+  transition: --h 90ms linear;
+}
+
+/* No beat data: each bar bobs at its own speed while music plays. */
+.kfy-viz:not(.is-live) i {
+  animation: kfy-viz 900ms ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.kfy-viz:not(.is-live) i:nth-child(3n) {
+  animation-duration: 700ms;
+}
+
+.kfy-viz:not(.is-live) i:nth-child(4n + 1) {
+  animation-duration: 1150ms;
+}
+
+.kfy-np.is-playing .kfy-viz:not(.is-live) i {
+  animation-play-state: running;
+}
+
+/* Paused: the bars settle down. */
+.kfy-np:not(.is-playing) .kfy-viz.is-live i {
+  --h: 0.08;
+  transition: --h 500ms var(--kfy-ease);
+}
+
+@keyframes kfy-viz {
+  from {
+    --h: 0.12;
+  }
+  to {
+    --h: 0.95;
+  }
+}
+
+/* Mirror: bars grow up and down from the middle line. */
+#kfy-app[data-viz="mirror"] .kfy-viz {
+  align-items: center;
+}
+
+#kfy-app[data-viz="mirror"] .kfy-viz i {
+  background: linear-gradient(0deg, rgba(var(--kfy-accent-rgb), 0.4), var(--kfy-accent) 50%, rgba(var(--kfy-accent-rgb), 0.4));
+  transform-origin: center;
+}
+
+/* Dots: a dot per bar rises and glows with the music. */
+#kfy-app[data-viz="dots"] .kfy-viz {
+  align-items: flex-start;
+  gap: 5px;
+}
+
+#kfy-app[data-viz="dots"] .kfy-viz i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kfy-accent);
+  box-shadow: 0 0 8px rgba(var(--kfy-accent-rgb), 0.8);
+  opacity: calc(0.35 + var(--h) * 0.65);
+  transform: translateY(calc((1 - var(--h)) * 32px));
+}
+
+/* Wave: thin rounded lines, close together. */
+#kfy-app[data-viz="wave"] .kfy-viz {
+  align-items: center;
+  gap: 4px;
+}
+
+#kfy-app[data-viz="wave"] .kfy-viz i {
+  max-width: 3px;
+  background: var(--kfy-text);
+  opacity: 0.75;
+  transform-origin: center;
+}
+
+/* --------------------------------------------------------------------------
+ * Buttons on the player that can be switched off (Settings > Now Playing)
+ * ------------------------------------------------------------------------ */
+#kfy-app.kfy-np-no-shuffle .kfy-np__toggle,
+#kfy-app.kfy-np-no-like .kfy-np__like,
+#kfy-app.kfy-np-no-lyrics .kfy-np__lyrics,
+#kfy-app.kfy-np-no-queue .kfy-np__queue,
+#kfy-app.kfy-np-no-sound .kfy-np__sound,
+#kfy-app.kfy-np-no-times .kfy-np__time {
+  display: none !important;
+}
+
+.kfy-settings__sub {
+  margin: 22px 0 4px;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+ * More player styles for the big card
+ * ------------------------------------------------------------------------ */
+
+/* Just the record: the vinyl drawing (shared with "vinyl" above) with no
+ * card behind it, and a tonearm that swings onto the record while playing. */
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np__art {
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.65), inset 0 0 0 6px #0b0b0b;
+}
+
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np__art::before {
+  content: "";
+  position: absolute;
+  top: -6%;
+  right: 2%;
+  z-index: 2;
+  width: 3.2%;
+  height: 60%;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #d9d9de 0 86%, #2e2e34 86% 100%);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+  transform: rotate(4deg);
+  transform-origin: 50% 3%;
+  transition: transform 1s var(--kfy-ease);
+}
+
+#kfy-app.is-np-big[data-np-style="record"] .kfy-np.is-playing .kfy-np__art::before {
+  transform: rotate(24deg);
+}
+
+/* CD: the cover printed on a disc, with a rainbow shine and a hole. */
+#kfy-app.is-np-big[data-np-style="cd"] .kfy-np__art {
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+#kfy-app.is-np-big[data-np-style="cd"] .kfy-np__art .kfy-art {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: none;
+  -webkit-mask-image: radial-gradient(circle, transparent 0 7%, #000 7.5%);
+  mask-image: radial-gradient(circle, transparent 0 7%, #000 7.5%);
+  animation: kfy-spin 6s linear infinite;
+  animation-play-state: paused;
+}
+
+#kfy-app.is-np-big[data-np-style="cd"] .kfy-np.is-playing .kfy-np__art .kfy-art {
+  animation-play-state: running;
+}
+
+#kfy-app.is-np-big[data-np-style="cd"] .kfy-np__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 7%, rgba(255, 255, 255, 0.6) 7.5% 8.5%, rgba(220, 220, 230, 0.35) 9% 16%, transparent 16.5%),
+    conic-gradient(from 20deg, rgba(255, 0, 128, 0.2), rgba(255, 200, 0, 0.2), rgba(0, 255, 170, 0.2), rgba(0, 140, 255, 0.2), rgba(200, 0, 255, 0.2), rgba(255, 0, 128, 0.2));
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* Floating: no card; the cover hovers gently. */
+#kfy-app.is-np-big[data-np-style="floating"] .kfy-np {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#kfy-app.is-np-big[data-np-style="floating"] .kfy-np__art .kfy-art {
+  box-shadow: 0 50px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  animation: kfy-float 7s ease-in-out infinite;
+}
+
+@keyframes kfy-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(0.8deg);
+  }
+}
+
+/* Polaroid: an instant photo, tilted a little, with handwritten title. */
+#kfy-app.is-np-big[data-np-style="polaroid"] .kfy-np {
+  --kfy-text: #1d1d1f;
+  --kfy-subtext: rgba(29, 29, 31, 0.62);
+  padding: 16px 16px 18px;
+  border-color: rgba(0, 0, 0, 0.08);
+  border-radius: 4px;
+  background: #f4f1ea;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: rotate(-1.5deg);
+}
+
+#kfy-app.is-np-big[data-np-style="polaroid"] .kfy-np__art .kfy-art {
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+#kfy-app.is-np-big[data-np-style="polaroid"] .kfy-np__title {
+  font-family: "Segoe Print", "Bradley Hand", cursive;
+  font-size: 19px;
+}
+
+#kfy-app.is-np-big[data-np-style="polaroid"] .kfy-np__play,
+#kfy-app.is-np-big[data-np-style="polaroid"] .kfy-np__play:hover {
+  background: #1d1d1f;
+  color: #f4f1ea;
+}
+
+#kfy-app.is-np-big[data-np-style="polaroid"] .kfy-slider__track {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* Split: a wide card, cover on the left, everything else on the right. */
+#kfy-app.is-np-big[data-np-style="split"] .kfy-np {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "art meta"
+    "art progress"
+    "art controls"
+    "art extras";
+  align-items: center;
+  column-gap: 24px;
+  width: min(100%, clamp(520px, calc((100vh - 400px) * 1.9), calc(var(--kfy-card-max, 380px) * 1.9)));
+  text-align: left;
+}
+
+#kfy-app.is-np-big[data-np-style="split"] .kfy-np__meta {
+  align-items: flex-start;
+  align-self: end;
+  margin-top: 0;
+}
+
+#kfy-app.is-np-big[data-np-style="split"] .kfy-np__title {
+  font-size: 22px;
+}
+
+#kfy-app.is-np-big[data-np-style="split"] .kfy-np__controls,
+#kfy-app.is-np-big[data-np-style="split"] .kfy-np__extras {
+  justify-content: flex-start;
+}
+
+#kfy-app.is-np-big[data-np-style="split"] .kfy-np__extras {
+  align-self: start;
+}
+
+/* Neon: a glowing outline in the accent colour that pulses while playing. */
+#kfy-app.is-np-big[data-np-style="neon"] .kfy-np {
+  border: 1.5px solid rgba(var(--kfy-accent-rgb), 0.9);
+  background: rgba(8, 8, 12, 0.72);
+  box-shadow: 0 0 18px rgba(var(--kfy-accent-rgb), 0.5), 0 0 60px rgba(var(--kfy-accent-rgb), 0.22), inset 0 0 22px rgba(var(--kfy-accent-rgb), 0.16);
+}
+
+#kfy-app.is-np-big[data-np-style="neon"] .kfy-np.is-playing {
+  animation: kfy-neon 2.6s ease-in-out infinite alternate;
+}
+
+#kfy-app.is-np-big[data-np-style="neon"] .kfy-np__title {
+  text-shadow: 0 0 10px rgba(var(--kfy-accent-rgb), 0.9);
+}
+
+#kfy-app.is-np-big[data-np-style="neon"] .kfy-np__art .kfy-art {
+  box-shadow: 0 0 0 1px rgba(var(--kfy-accent-rgb), 0.8), 0 0 30px rgba(var(--kfy-accent-rgb), 0.45);
+}
+
+#kfy-app.is-np-big[data-np-style="neon"] .kfy-slider__fill {
+  background: var(--kfy-accent);
+}
+
+@keyframes kfy-neon {
+  from {
+    box-shadow: 0 0 14px rgba(var(--kfy-accent-rgb), 0.4), 0 0 44px rgba(var(--kfy-accent-rgb), 0.16), inset 0 0 18px rgba(var(--kfy-accent-rgb), 0.12);
+  }
+  to {
+    box-shadow: 0 0 24px rgba(var(--kfy-accent-rgb), 0.7), 0 0 80px rgba(var(--kfy-accent-rgb), 0.3), inset 0 0 28px rgba(var(--kfy-accent-rgb), 0.22);
+  }
+}
+
+/* Tiny drawings for the new styles in Settings */
+.kfy-npstyle__thumb--record .kfy-npstyle__art,
+.kfy-npstyle__thumb--cd .kfy-npstyle__art {
+  border-radius: 50%;
+  animation: kfy-spin 4s linear infinite;
+}
+
+.kfy-npstyle__thumb--record .kfy-npstyle__art {
+  width: 52px;
+  height: 52px;
+  background:
+    radial-gradient(circle, #0b0b0b 0 6%, transparent 7%),
+    radial-gradient(circle, #d64b8a 0 30%, transparent 31%),
+    repeating-radial-gradient(circle, #111 0 1px, #222 1.5px 2.5px);
+}
+
+.kfy-npstyle__thumb--record::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 20px);
+  z-index: 2;
+  width: 3px;
+  height: 34px;
+  border-radius: 2px;
+  background: #ddd;
+  transform: rotate(22deg);
+  transform-origin: top;
+}
+
+.kfy-npstyle__thumb--cd .kfy-npstyle__art {
+  background:
+    radial-gradient(circle, transparent 0 9%, rgba(255, 255, 255, 0.7) 10% 13%, transparent 14%),
+    conic-gradient(from 20deg, #ff9a5a, #ffd36b, #6bffc8, #5ab0ff, #c86bff, #ff6ba8, #ff9a5a);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 9%, #000 10%);
+  mask-image: radial-gradient(circle, transparent 0 9%, #000 10%);
+}
+
+.kfy-npstyle__thumb--floating .kfy-npstyle__art {
+  box-shadow: 0 16px 20px rgba(0, 0, 0, 0.55);
+  animation: kfy-float 4s ease-in-out infinite;
+}
+
+.kfy-npstyle__thumb--polaroid::before {
+  content: "";
+  position: absolute;
+  inset: 5px 30% -10px;
+  z-index: 0;
+  border-radius: 3px;
+  background: #f4f1ea;
+  transform: rotate(-3deg);
+}
+
+.kfy-npstyle__thumb--polaroid .kfy-npstyle__line {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.kfy-npstyle__thumb--polaroid .kfy-npstyle__line--short {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.kfy-npstyle__thumb--split {
+  display: grid;
+  grid-template-columns: 46px 44px;
+  grid-template-rows: 1fr auto auto 1fr;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 10px;
+  padding: 0;
+}
+
+.kfy-npstyle__thumb--split::before {
+  content: "";
+  position: absolute;
+  inset: 16px 12%;
+  z-index: 0;
+  border-radius: 6px;
+  background: rgba(10, 10, 14, 0.55);
+}
+
+.kfy-npstyle__thumb--split .kfy-npstyle__art {
+  grid-row: 1 / -1;
+}
+
+.kfy-npstyle__thumb--split .kfy-npstyle__line {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+.kfy-npstyle__thumb--split .kfy-npstyle__line--short {
+  grid-row: 3;
+}
+
+.kfy-npstyle__thumb--neon::before {
+  content: "";
+  position: absolute;
+  inset: 5px 30% -10px;
+  z-index: 0;
+  border: 1.5px solid #ff6ba8;
+  border-radius: 6px;
+  background: rgba(8, 8, 12, 0.7);
+  box-shadow: 0 0 10px rgba(255, 107, 168, 0.8);
+}
+
+/* --------------------------------------------------------------------------
+ * 11. Reduced motion
+ * ------------------------------------------------------------------------ */
+/* Settings: hide volume, no animations */
+#kfy-app.kfy-hide-volume .kfy-np__volume,
+#kfy-app.kfy-hide-volume .kfy-np__volume-btn {
+  display: none;
+}
+
+#kfy-app.kfy-no-motion,
+#kfy-app.kfy-no-motion *,
+#kfy-app.kfy-no-motion *::before,
+#kfy-app.kfy-no-motion *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #kfy-app,
+  #kfy-app * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * Sound panel (66-sound.js): equaliser and speed. Uses the queue's glass
+ * panel (.kfy-queue) for its shape and slide-in; these are its insides.
+ * ------------------------------------------------------------------------ */
+.kfy-sound__body {
+  padding: 0 14px 16px;
+}
+
+.kfy-sound__section + .kfy-sound__section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--kfy-line);
+}
+
+.kfy-sound__section h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.kfy-sound__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.kfy-sound__head h3 {
+  margin: 0;
+}
+
+#kfy-app .kfy-sound__chips {
+  padding: 0 0 12px;
+}
+
+/* The Sound panel holds more than the queue, so it's a little wider. */
+.kfy-queue.kfy-sound {
+  width: min(420px, calc(100% - 32px));
+}
+
+/* Option rows: text on the left, switch on the right */
+.kfy-sound__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.kfy-sound__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+#kfy-app .kfy-sound__row--stack .kfy-sound__chips {
+  padding: 0;
+}
+
+.kfy-sound__row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kfy-sound__label {
+  font-size: 14px;
+}
+
+.kfy-sound__hint {
+  color: var(--kfy-subtext);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kfy-sound__range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#kfy-app .kfy-sound__wide {
+  flex: 1;
+  width: auto;
+}
+
+/* Curve of the sound above the bars */
+.kfy-sound__curve {
+  display: block;
+  width: 100%;
+  height: 84px;
+  margin-bottom: 8px;
+  border-radius: var(--kfy-radius-sm);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.kfy-sound.is-eq-off .kfy-sound__curve {
+  opacity: 0.45;
+}
+
+/* Save / compare / reset under the bars */
+.kfy-sound__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#kfy-app .kfy-sound__actions .kfy-pill-btn {
+  min-height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+#kfy-app .kfy-sound__actions .kfy-pill-btn.is-on {
+  border-color: var(--kfy-accent);
+  color: var(--kfy-accent);
+}
+
+#kfy-app .kfy-sound__actions .kfy-queue__clear {
+  margin-left: auto;
+}
+
+.kfy-sound__save {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px;
+}
+
+#kfy-app .kfy-sound__save .kfy-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The x on your own presets */
+.kfy-sound__del {
+  margin-left: 6px;
+  opacity: 0.6;
+}
+
+.kfy-sound__del:hover {
+  opacity: 1;
+}
+
+.kfy-sound__note {
+  margin: 8px 0 0;
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.kfy-sound__warn {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--kfy-radius-sm);
+  background: var(--kfy-hover);
+  color: var(--kfy-text);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* The six bars */
+.kfy-sound__bands {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 10px 6px 8px;
+  border-radius: var(--kfy-radius-sm);
+  background: rgba(0, 0, 0, 0.18);
+  transition: opacity var(--kfy-speed) var(--kfy-ease);
+}
+
+.kfy-sound.is-eq-off .kfy-sound__bands,
+.kfy-sound.is-eq-off .kfy-sound__head + .kfy-sound__chips {
+  opacity: 0.45;
+}
+
+/* Dashed 0 dB line across the middle of the bars */
+.kfy-sound__zero {
+  position: absolute;
+  top: calc(10px + 18px + 4px + 80px); /* padding + dB label + gap + half a bar */
+  right: 10px;
+  left: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.kfy-sound__band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kfy-sound__db {
+  height: 18px;
+  color: var(--kfy-text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kfy-sound__track {
+  display: grid;
+  place-items: center;
+  height: 160px;
+}
+
+/* Vertical slider: filled from the bottom up to the value */
+#kfy-app .kfy-sound__slider {
+  --fill: 50%;
+  width: 6px;
+  height: 160px;
+  margin: 0;
+  border-radius: 3px;
+  background: linear-gradient(0deg, var(--kfy-accent) var(--fill), rgba(255, 255, 255, 0.16) var(--fill));
+  writing-mode: vertical-lr;
+  direction: rtl;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-sound__slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-sound__slider:hover::-webkit-slider-thumb,
+#kfy-app .kfy-sound__slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.kfy-sound__hz {
+  color: var(--kfy-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kfy-sound__band-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--kfy-subtext);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
