@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/kustomify-banner.svg" width="100%" alt="Kustomify for Spotify desktop: paint your music app your way. A paint palette with colourful dabs, and the keywords Colours, Lyrics, Stats, Your space and Full screen.">
+<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify for Spotify desktop: paint your music app your way. Kustomify's home screen with Blinding Lights by The Weeknd playing and its lyrics beside it.">
 
 **Paint your music app your way.**
 
@@ -10,7 +10,7 @@
 [![No tracking](https://img.shields.io/badge/tracking-none-22c7a9?style=flat-square)](#-privacy)
 [![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-9d8cff?style=flat-square)](CHANGELOG.md)
 
-[Features](#-features) · [Customise](#-customise) · [Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Install](#-install) · [Restore](#-restore-and-updates) · [Privacy](#-privacy) · [Licence](#-licence-and-the-official-version)
+[Gallery](#-gallery) · [Features](#-features) · [Customise](#-customise) · [Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Install](#-install) · [Restore](#-restore-and-updates) · [Privacy](#-privacy) · [Licence](#-licence-and-the-official-version)
 
 </div>
 
@@ -26,29 +26,75 @@ Pick a player style. Let the colours follow each album. Put the lyrics beside th
 
 <br>
 
-<img src="docs/cards/kustomify-intro.svg" width="100%" alt="Pick your colours. Make it yours. Six swatches: Your colours, the accent follows every album cover or pick your own. Lyrics that follow, word by word, translated, or shared as a picture. Your listening, stats, a monthly recap and smart mixes kept on your PC. Twelve player styles, plus full screen and a floating mini player. Your space, stats, saved looks, tags and quick actions on one page. Undo in one click, restore.bat puts Spotify back exactly as it was.">
+## 🎨 Make it yours
+
+<p align="center">
+  <img src="docs/cards/styles.png" width="49%" alt="Twelve player styles: vinyl, neon and polaroid players side by side.">
+  <img src="docs/cards/lyrics.png" width="49%" alt="Lyrics that follow, word by word beside the song.">
+</p>
+<p align="center">
+  <img src="docs/cards/looks.png" width="49%" alt="Your colours, your looks: the same home screen in four colour themes.">
+  <img src="docs/cards/listening.png" width="49%" alt="Your listening: a monthly recap with minutes listened, song of the month and top artist.">
+</p>
+<p align="center">
+  <img src="docs/cards/fullscreen.png" width="49%" alt="Full screen as a cover and as a spinning record.">
+  <img src="docs/cards/playlists.png" width="49%" alt="A playlist page with tags on songs and a Tools button.">
+</p>
+
+<br>
+
+## 📸 Gallery
+
+<img src="docs/screens/home-classic.jpg" width="100%" alt="Home: the player card with Blinding Lights, up next, this month's stats and recently played.">
+
+<p align="center"><sub><b>Home</b>: the song that's playing under your search bar, with up next, your stats and recently played.</sub></p>
+
+<p align="center">
+  <img src="docs/screens/lyrics.jpg" width="49%" alt="Lyrics beside the player.">
+  <img src="docs/screens/queue.jpg" width="49%" alt="The queue panel open on the right.">
+</p>
+<p align="center"><sub><b>Lyrics</b> beside the song · the <b>queue</b>, which you can drag to reorder</sub></p>
+
+<p align="center">
+  <img src="docs/screens/playlist.jpg" width="49%" alt="The Top 100 playlist page.">
+  <img src="docs/screens/album.jpg" width="49%" alt="The Random Access Memories album page.">
+</p>
+<p align="center"><sub><b>Playlists</b> with your tags · <b>albums</b>, with the player tucked into a slim bar</sub></p>
+
+<p align="center">
+  <img src="docs/screens/stats.jpg" width="49%" alt="The stats page.">
+  <img src="docs/screens/space.jpg" width="49%" alt="Your space.">
+</p>
+<p align="center"><sub><b>Stats</b> for the week, month, year or all time · <b>Your space</b>, everything that's yours on one page</sub></p>
+
+<p align="center">
+  <img src="docs/screens/fullscreen-cover.jpg" width="49%" alt="Full screen with the cover.">
+  <img src="docs/screens/settings.jpg" width="49%" alt="The settings page with quick looks and colours.">
+</p>
+<p align="center"><sub><b>Full screen</b> with the lyrics and a clock · <b>Settings</b>, with quick looks and the colour picker</sub></p>
+
+<details>
+<summary><b>More player styles</b></summary>
+<br>
+
+<p align="center">
+  <img src="docs/screens/home-vinyl.jpg" width="49%" alt="Home with the Vinyl player on a blue gradient.">
+  <img src="docs/screens/home-neon.jpg" width="49%" alt="Home with the Neon player in pink.">
+</p>
+<p align="center">
+  <img src="docs/screens/home-polaroid.jpg" width="49%" alt="Home with the Polaroid player in yellow.">
+  <img src="docs/screens/fullscreen-vinyl.jpg" width="49%" alt="Full screen as a spinning record.">
+</p>
+
+</details>
+
+<sub>Album covers are shown to illustrate how Kustomify displays your music and belong to their owners. The lyrics in the pictures are example lines, not the songs' real lyrics.</sub>
 
 <br>
 
 ## ✨ Features
 
 The home screen is a search bar with the song that's playing underneath. Open a playlist, album, artist or search result and the player shrinks to a slim bar so the page fits below it. Press Home and it grows back.
-
-```
-+---------------------------------------------------------------+
-| < > ⌂                         Original Spotify  ⚙  (window)   |  frosted title bar
-+-------------+-------------------------------------------------+
-| Your Library|              Good evening, Rowed                |
-| [All][Pl]...|      (  What do you want to listen to?  )       |
-| ♥ Liked     |  +---------+  +-------------+                   |
-| ▣ Playlist  |  | Up next |  |  album art  |   lyrics, word    |
-| ▣ Album     |  | More by |  |             |   by word, in     |
-| ● Artist    |  |   ...   |  +-------------+   time with the   |
-|             |  +---------+   Title · Artist   song            |
-|             |              1:07 =====--- 3:06                 |
-|             |                ⤨  ⏮  (⏸)  ⏭  ⟲                  |
-+-------------+-------------------------------------------------+
-```
 
 <details>
 <summary><b>The interface</b></summary>
@@ -341,8 +387,9 @@ src/
     ├── 85-shortcuts.js     keyboard shortcuts
     └── 90-main.js          start-up and Kustomify.debug()
 docs/
-├── kustomify-banner.svg    the header image above
-└── cards/                  the cards in this README
+├── kustomify-hero.jpg      the header image above
+├── cards/                  the feature cards in this README
+└── screens/                the screenshots in the gallery
 ```
 
 `dist/` is made by the build and isn't committed.
