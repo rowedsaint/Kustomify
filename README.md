@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify logo: a record painted in every colour. Your Spotify, painted your way. Kustomify's home screen with Blinding Lights by The Weeknd playing and its lyrics beside it.">
+<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify. Your Spotify, painted your way. Kustomify's home screen with Blinding Lights by The Weeknd playing and its lyrics beside it.">
 
 **Paint your music app your way.**
 
@@ -45,48 +45,21 @@ Pick a player style. Let the colours follow each album. Put the lyrics beside th
 
 ## 📸 Gallery
 
-<img src="docs/screens/home-classic.jpg" width="100%" alt="Home: the player card with Blinding Lights, up next, this month's stats and recently played.">
+<img src="docs/screens/home-classic.jpg" width="100%" alt="Home: BIRDS OF A FEATHER by Billie Eilish playing, with up next, more by the artist, this month's stats and recently played, all in the blue of the cover.">
 
-<p align="center"><sub><b>Home</b>: the song that's playing under your search bar, with up next, your stats and recently played.</sub></p>
-
-<p align="center">
-  <img src="docs/screens/lyrics.jpg" width="49%" alt="Lyrics beside the player.">
-  <img src="docs/screens/queue.jpg" width="49%" alt="The queue panel open on the right.">
-</p>
-<p align="center"><sub><b>Lyrics</b> beside the song · the <b>queue</b>, which you can drag to reorder</sub></p>
+<p align="center"><sub><b>Home</b>: the song that's playing under your search bar, in the colours of its cover.</sub></p>
 
 <p align="center">
-  <img src="docs/screens/playlist.jpg" width="49%" alt="The Top 100 playlist page.">
-  <img src="docs/screens/album.jpg" width="49%" alt="The Random Access Memories album page.">
+  <img src="docs/screens/lyrics.jpg" width="49%" alt="Lyrics beside the player, with Blinding Lights by The Weeknd.">
+  <img src="docs/screens/playlist.jpg" width="49%" alt="The Top 100 playlist page with Kill Bill by SZA playing.">
 </p>
-<p align="center"><sub><b>Playlists</b> with your tags · <b>albums</b>, with the player tucked into a slim bar</sub></p>
+<p align="center"><sub><b>Lyrics</b> beside the song · <b>playlists</b> with your tags, and the player tucked into a slim bar</sub></p>
 
 <p align="center">
-  <img src="docs/screens/stats.jpg" width="49%" alt="The stats page.">
-  <img src="docs/screens/space.jpg" width="49%" alt="Your space.">
+  <img src="docs/screens/stats.jpg" width="49%" alt="The stats page with Do I Wanna Know? by Arctic Monkeys playing.">
+  <img src="docs/screens/fullscreen-cover.jpg" width="49%" alt="Full screen with Pink Pony Club by Chappell Roan.">
 </p>
-<p align="center"><sub><b>Stats</b> for the week, month, year or all time · <b>Your space</b>, everything that's yours on one page</sub></p>
-
-<p align="center">
-  <img src="docs/screens/fullscreen-cover.jpg" width="49%" alt="Full screen with the cover.">
-  <img src="docs/screens/settings.jpg" width="49%" alt="The settings page with quick looks and colours.">
-</p>
-<p align="center"><sub><b>Full screen</b> with the lyrics and a clock · <b>Settings</b>, with quick looks and the colour picker</sub></p>
-
-<details>
-<summary><b>More player styles</b></summary>
-<br>
-
-<p align="center">
-  <img src="docs/screens/home-vinyl.jpg" width="49%" alt="Home with the Vinyl player on a blue gradient.">
-  <img src="docs/screens/home-neon.jpg" width="49%" alt="Home with the Neon player in pink.">
-</p>
-<p align="center">
-  <img src="docs/screens/home-polaroid.jpg" width="49%" alt="Home with the Polaroid player in yellow.">
-  <img src="docs/screens/fullscreen-vinyl.jpg" width="49%" alt="Full screen as a spinning record.">
-</p>
-
-</details>
+<p align="center"><sub><b>Stats</b> for the week, month, year or all time · <b>full screen</b> with the lyrics and a clock</sub></p>
 
 <sub>Album covers are shown to illustrate how Kustomify displays your music and belong to their owners. The lyrics in the pictures are example lines, not the songs' real lyrics.</sub>
 
