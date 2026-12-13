@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify for Spotify desktop: paint your music app your way. Kustomify's home screen with Blinding Lights by The Weeknd playing and its lyrics beside it.">
+<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify logo: a record painted in every colour. Your Spotify, painted your way. Kustomify's home screen with Blinding Lights by The Weeknd playing and its lyrics beside it.">
 
 **Paint your music app your way.**
 
