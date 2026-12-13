@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - A short welcome tour the first time you open Kustomify, with confetti at the end. Start it again any time from *Settings > General* or *Your space*
 - Looks good on every window size: the library folds to covers in narrow windows, the player card fits short windows, and big screens are scaled up

@@ -154,5 +154,5 @@ Write-Host ""
 Write-Host "Kustomify is installed." -ForegroundColor Green
 Write-Host "  - Customise colours, background and more: gear icon in the title bar, top right."
 Write-Host "  - Search: Ctrl+K.  Lyrics: Ctrl+Shift+L.  Collapse library: Ctrl+B."
-Write-Host "  - Spotify's original view (podcasts, Spotify settings): Ctrl+Shift+K."
+Write-Host "  - Spotify's own view (its settings and anything Kustomify doesn't show): Ctrl+Shift+K."
 Write-Host "  - Undo everything: double-click restore.bat."

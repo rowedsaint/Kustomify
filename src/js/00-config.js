@@ -19,7 +19,7 @@
  *   one theme.js. Lower numbers are foundations, higher numbers use them.
  * ========================================================================== */
 
-const KUSTOMIFY_VERSION = "0.4.0";
+const KUSTOMIFY_VERSION = "0.5.0";
 
 const CONFIG = {
   // Height of the blurred title bar across the top of the window.
