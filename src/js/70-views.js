@@ -29,7 +29,10 @@ const PAGES = {
     }
 
     const r = await Api.search(q);
-    if (!r.tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length) {
+    const shows = Settings.get("library.shows") !== false;
+    const podcasts = shows ? r.podcasts || [] : [];
+    const audiobooks = shows ? r.audiobooks || [] : [];
+    if (!r.tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length && !podcasts.length && !audiobooks.length) {
       return h("div", { class: "kfy-page" }, States.empty(`No results for "${q}"`, "Check the spelling or try different words."));
     }
 
@@ -47,7 +50,7 @@ const PAGES = {
         image: t.album ? t.album.image : "",
       })
     );
-    [...r.artists, ...r.albums, ...r.playlists].forEach((x) => byUri.set(x.uri, x));
+    [...r.artists, ...r.albums, ...r.playlists, ...podcasts, ...audiobooks].forEach((x) => byUri.set(x.uri, x));
     const remember = (e) => {
       if (e.target.closest("a")) return; // a link to an artist/album inside a song row
       const el = e.target.closest("[data-track-uri], [data-context-uri]");
@@ -77,7 +80,9 @@ const PAGES = {
       h("div", { class: "kfy-search-top" }, topResult, songs),
       Shelf("Artists", r.artists),
       Shelf("Albums", r.albums),
-      Shelf("Playlists", r.playlists)
+      Shelf("Playlists", r.playlists),
+      Shelf("Podcasts", podcasts),
+      Shelf("Audiobooks", audiobooks)
     );
     // Capture phase: play buttons stop their clicks from bubbling up, so
     // listen on the way down instead.
@@ -160,6 +165,64 @@ const PAGES = {
           )
         : null,
       Shelf("Discography", a.albums)
+    );
+  },
+
+  /* ---- Podcast or audiobook ---------------------------------------------- */
+  // Spotify keeps both as "shows": a podcast lists its episodes newest
+  // first, an audiobook its chapters in order.
+  async show(route) {
+    const uri = `spotify:show:${route.id}`;
+    let s;
+    try {
+      s = await Api.show(route.id);
+    } catch (err) {
+      // Spotify's show service isn't there or failed: offer its own page.
+      warn("Show page failed", err);
+      return h(
+        "div",
+        { class: "kfy-page" },
+        States.error(err.message || String(err), () => Views.reload()),
+        h("div", { class: "kfy-state" }, h("button", { type: "button", class: "kfy-btn", onClick: () => Shell.openInSpotify(uri) }, "Open in Spotify's view"))
+      );
+    }
+    const list = EpisodeList(s.tracks, { contextUri: uri, isBook: s.isBook });
+    const word = s.isBook ? "chapters" : "episodes";
+    return h(
+      "div",
+      { class: "kfy-page kfy-page--show" },
+      PageHeader({
+        item: s.entity,
+        label: s.isBook ? "Audiobook" : "Podcast",
+        description: s.description,
+        meta: [s.by, s.total ? `${formatNumber(s.total)} ${word}` : ""],
+        playContext: uri,
+        actions: [FollowButton(s.entity, s.isBook ? ["Save", "Saved"] : ["Follow", "Following"])],
+      }),
+      h("section", {}, h("h2", { class: "kfy-shelf__title" }, s.isBook ? "Chapters" : "All episodes"), s.tracks.length ? list : States.empty(`No ${word} yet`)),
+      LoadMore(list, s)
+    );
+  },
+
+  /* ---- Your podcasts and audiobooks -------------------------------------- */
+  async podcasts() {
+    const lib = await Library.data();
+    const podcasts = (lib && lib.podcasts) || [];
+    const audiobooks = (lib && lib.audiobooks) || [];
+    return h(
+      "div",
+      { class: "kfy-page" },
+      h(
+        "header",
+        { class: "kfy-stats__header" },
+        h("div", { class: "kfy-page-header__label" }, "Your Library"),
+        h("h1", { class: "kfy-page-header__title" }, "Podcasts and audiobooks")
+      ),
+      podcasts.length || audiobooks.length
+        ? null
+        : States.empty("Nothing here yet", "Search for a podcast or an audiobook and follow it to see it here."),
+      Shelf("Podcasts you follow", podcasts),
+      Shelf("Your audiobooks", audiobooks)
     );
   },
 

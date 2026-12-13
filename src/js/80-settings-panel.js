@@ -554,7 +554,11 @@ const SettingsPanel = (() => {
           })
         )
       ),
-      section("Library", row("Collapse to covers", toggle("library.collapsed", "Collapse library"))),
+      section(
+        "Library",
+        row("Collapse to covers", toggle("library.collapsed", "Collapse library")),
+        row("Podcasts and audiobooks", toggle("library.shows", "Podcasts and audiobooks"), "Show them in Your Library and search, with their own pages. Off: they open in Spotify's own view.")
+      ),
       section(
         "Backup",
         h("p", { class: "kfy-settings__note" }, "Keep your settings, saved looks, listening history, tags and notes safe, or move them to another PC."),

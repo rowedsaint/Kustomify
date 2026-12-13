@@ -52,6 +52,7 @@ const Space = (() => {
         const r = e.currentTarget.getBoundingClientRect();
         Devices.menu(r.left, r.bottom + 6);
       }),
+      Settings.get("library.shows") !== false ? action("podcast", "Podcasts and audiobooks", () => Router.go({ name: "podcasts" })) : null,
       action("space", "Take the tour", () => Intro.start())
     );
   }

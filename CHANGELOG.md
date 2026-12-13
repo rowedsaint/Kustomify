@@ -6,6 +6,9 @@
 - Looks good on every window size: the library folds to covers in narrow windows, the player card fits short windows, and big screens are scaled up
 - Playlist *Tools* button now sits next to *Play*
 - Chips, track numbers and lists line up with the headings above them
+- Podcast and audiobook pages, with episodes or chapters, what you have left and a Follow button; they also show in Your Library and search
+- Right-click the song in the player (and in full screen) for its menu
+- Share menu: copy the link, the Spotify URI, the embed code or the name with the link
 
 ## 0.4.0
 

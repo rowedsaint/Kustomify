@@ -8,6 +8,8 @@
  * the item on the element, and one listener on the whole app opens the
  * right menu. `item` is a song or an entity ({ type, uri, name, ... }),
  * `extra` can be { playlistUri } for "Remove from this playlist".
+ * `item` may also be a function that returns the item when the menu opens
+ * (the player uses this, so the menu is always about the song playing now).
  *
  * ContextMenu.open(entries, x, y) shows any list of entries:
  *   { label, icon?, run }               a normal entry
@@ -27,6 +29,29 @@ const ContextMenu = (() => {
     const [, type, id] = (uri || "").split(":");
     return type && id ? `https://open.spotify.com/${type}/${id}` : uri;
   };
+
+  /** Spotify's embed player for a song, album, playlist, ... */
+  const embed = (uri) => {
+    const [, type, id] = (uri || "").split(":");
+    const tall = type === "track" || type === "episode" ? 152 : 352;
+    return `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/${type}/${id}" width="100%" height="${tall}" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+  };
+
+  /**
+   * The Share list, like Spotify's: the link, the spotify: address, the
+   * embed code and a short "Song by Artist" line with the link.
+   */
+  function shareEntries(item) {
+    const copy = (text, what) => () => safely(() => Api.copy(text), "Couldn't copy", `${what} copied`);
+    const url = link(item.uri);
+    const by = (item.artists || []).map((a) => a.name).filter(Boolean).join(", ") || item.owner || "";
+    return [
+      { label: item.type === "track" || /^spotify:track:/.test(item.uri) ? "Copy song link" : "Copy link", icon: "link", run: copy(url, "Link") },
+      { label: "Copy Spotify URI", icon: "link", run: copy(item.uri, "URI") },
+      { label: "Copy embed code", icon: "code", run: copy(embed(item.uri), "Embed code") },
+      { label: "Copy with name", icon: "copy", run: copy(`${item.name || ""}${by ? " by " + by : ""} ${url}`.trim(), "Text") },
+    ];
+  }
 
   async function safely(fn, failure, success) {
     try {
@@ -60,6 +85,8 @@ const ContextMenu = (() => {
 
   function trackEntries(t, extra) {
     const artist = (t.artists || []).find((a) => a.uri);
+    const episode = /^spotify:episode:/.test(t.uri || "");
+    const showUri = (t.show && t.show.uri) || (episode && t.album && t.album.uri) || null;
     const entries = [
       { label: "Play", icon: "play", run: () => Player.playTrack(t.uri) },
       on("queue") ? { label: "Add to queue", icon: "queue", run: () => safely(() => Player.addToQueue([t.uri]), "Couldn't add to the queue", "Added to queue") } : null,
@@ -80,22 +107,23 @@ const ContextMenu = (() => {
       on("like") ? { label: "Save to Liked Songs", icon: "heart", likeUri: t.uri } : null,
       on("goTo") ? "-" : null,
       on("goTo") && artist ? { label: "Go to artist", icon: "user", run: () => openEntity(artist.uri) } : null,
-      on("goTo") && t.album && t.album.uri ? { label: "Go to album", icon: "disc", run: () => openEntity(t.album.uri) } : null,
+      on("goTo") && !episode && t.album && t.album.uri ? { label: "Go to album", icon: "disc", run: () => openEntity(t.album.uri) } : null,
+      on("goTo") && showUri ? { label: "Go to show", icon: "podcast", run: () => openEntity(showUri) } : null,
       on("copy") ? "-" : null,
-      on("copy") ? { label: "Copy song link", icon: "link", run: () => safely(() => Api.copy(link(t.uri)), "Couldn't copy the link", "Link copied") } : null,
+      on("copy") && /^spotify:(track|episode):/.test(t.uri || "") ? { label: "Share", icon: "share", submenu: () => shareEntries(t) } : null,
     ];
     return entries;
   }
 
   function entityEntries(e, extra) {
-    const canSave = e.type === "album" || e.type === "playlist" || e.type === "artist";
+    const canSave = ["album", "playlist", "artist", "show", "audiobook"].includes(e.type);
     return [
       { label: "Play", icon: "play", run: () => playEntity(e) },
       extra && extra.recent ? { label: "Remove from recently played", icon: "close", run: () => Api.hideRecent(e.uri) } : null,
       { label: "Open", icon: "forward", run: () => openEntity(e.uri) },
-      on("like") && canSave ? { label: e.type === "artist" ? "Follow" : "Save to Your Library", icon: "heart", likeUri: e.uri, entity: e.type } : null,
+      on("like") && canSave ? { label: e.type === "artist" || e.type === "show" ? "Follow" : "Save to Your Library", icon: "heart", likeUri: e.uri, entity: e.type } : null,
       on("copy") ? "-" : null,
-      on("copy") && e.type !== "liked" ? { label: "Copy link", icon: "link", run: () => safely(() => Api.copy(link(e.uri)), "Couldn't copy the link", "Link copied") } : null,
+      on("copy") && e.type !== "liked" ? { label: "Share", icon: "share", submenu: () => shareEntries(e) } : null,
     ];
   }
 
@@ -110,7 +138,7 @@ const ContextMenu = (() => {
       track: ["Save to Liked Songs", "Remove from Liked Songs"],
       artist: ["Follow", "Unfollow"],
       other: ["Save to Your Library", "Remove from Your Library"],
-    }[entry.entity === "artist" ? "artist" : entry.entity ? "other" : "track"];
+    }[entry.entity === "artist" || entry.entity === "show" ? "artist" : entry.entity ? "other" : "track"];
     Api.inLibrary([entry.likeUri])
       .then(([found]) => {
         saved = !!found;
@@ -218,7 +246,10 @@ const ContextMenu = (() => {
     while (el && el !== app && !items.has(el)) el = el.parentElement;
     if (!el || el === app || Settings.get("menus.enabled") === false) return;
     e.preventDefault();
-    const { item, extra } = items.get(el);
+    const stored = items.get(el);
+    const item = typeof stored.item === "function" ? stored.item() : stored.item;
+    const extra = stored.extra;
+    if (!item || !item.uri) return; // nothing playing: let the click through
     const entries = item.type === "track" || item.type === "episode" || /^spotify:(track|episode):/.test(item.uri) ? trackEntries(item, extra) : entityEntries(item, extra);
     open(entries, e.clientX, e.clientY);
   }
@@ -232,10 +263,16 @@ const ContextMenu = (() => {
 
   return {
     bind(el, item, extra) {
-      if (el && item && item.uri) items.set(el, { item, extra: extra || null });
+      if (el && item && (typeof item === "function" || item.uri)) items.set(el, { item, extra: extra || null });
       return el;
     },
     open,
+    /** The song playing now, in the shape the menu wants (or null). */
+    playing() {
+      const t = Player.track();
+      if (!t || !t.uri) return null;
+      return { ...t, type: /^spotify:episode:/.test(t.uri) ? "episode" : "track", album: t.albumUri ? { uri: t.albumUri } : null };
+    },
     close: () => (menu ? (close(), true) : false),
     isOpen: () => !!menu,
   };

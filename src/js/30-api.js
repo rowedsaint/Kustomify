@@ -87,6 +87,8 @@ const Api = (() => {
     if (x.images && Array.isArray(x.images.items)) return x.images.items.flatMap((i) => i.sources || []);
     if (typeof x.image === "string") return [{ url: x.image }];
     if (x.coverArt && Array.isArray(x.coverArt.sources)) return x.coverArt.sources;
+    if (Array.isArray(x.coverArt)) return x.coverArt;
+    if (Array.isArray(x.covers)) return x.covers;
     return [];
   }
 
@@ -122,15 +124,23 @@ const Api = (() => {
     return o.displayName || o.display_name || o.name || o.username || (o.data && o.data.name) || "";
   }
 
+  /** Spotify keeps audiobooks as "shows" too; this tells them apart. */
+  const isBook = (x) => !!(x && (x.type === "audiobook" || x.isBook || x.isAudiobook || x.__typename === "Audiobook" || /audiobook/i.test(x.mediaType || "")));
+  const publisherOf = (x) =>
+    (x && ((typeof x.publisher === "string" ? x.publisher : x.publisher && x.publisher.name) || x.publisherName)) || "";
+  const authorsOf = (x) => list(x && x.authors).map((a) => (typeof a === "string" ? a : a.name)).filter(Boolean).join(", ");
+
   function platformEntity(x) {
     if (!x || !x.uri) return null;
-    const type = x.type || (x.uri.split(":")[1] === "user" ? "playlist" : x.uri.split(":")[1]);
+    let type = x.type || (x.uri.split(":")[1] === "user" ? "playlist" : x.uri.split(":")[1]);
+    if (type === "show" || type === "podcast" || type === "audiobook") type = isBook(x) ? "audiobook" : "show";
     const artistNames = list(x.artists).map((a) => a.name || (a.profile && a.profile.name)).filter(Boolean).join(", ");
     let subtitle = "";
     if (type === "playlist") subtitle = "Playlist" + (ownerName(x.owner) ? DOT + ownerName(x.owner) : "");
     else if (type === "album") subtitle = "Album" + (artistNames ? DOT + artistNames : "");
     else if (type === "artist") subtitle = "Artist";
-    else if (type === "show") subtitle = "Podcast" + (x.publisher ? DOT + (x.publisher.name || x.publisher) : "");
+    else if (type === "show") subtitle = "Podcast" + (publisherOf(x) ? DOT + publisherOf(x) : "");
+    else if (type === "audiobook") subtitle = "Audiobook" + (authorsOf(x) || publisherOf(x) ? DOT + (authorsOf(x) || publisherOf(x)) : "");
     return {
       type,
       uri: x.uri,
@@ -186,6 +196,18 @@ const Api = (() => {
         image: pickImage(sources(x.coverArt), 300),
       };
     }
+    if (type === "show") {
+      const book = isBook(x);
+      const by = book ? authorsOf(x) || publisherOf(x) : publisherOf(x);
+      return {
+        type: book ? "audiobook" : "show",
+        uri: x.uri,
+        id: idOf(x.uri),
+        name: x.name || "",
+        subtitle: (book ? "Audiobook" : "Podcast") + (by ? DOT + by : ""),
+        image: pickImage(sources(x.coverArt), 300),
+      };
+    }
     if (type === "playlist") {
       return {
         type,
@@ -197,6 +219,30 @@ const Api = (() => {
       };
     }
     return null;
+  }
+
+  /** An episode of a podcast or a chapter of an audiobook. */
+  function episodeOf(x, showUri) {
+    x = x && (x.item || x.episode || x.chapter || x);
+    if (!x || !x.uri) return null;
+    const date = x.releaseDate ? x.releaseDate.isoString || x.releaseDate : x.publishDate || x.release_date;
+    const played = x.playedState || {};
+    return {
+      type: "episode",
+      uri: x.uri,
+      id: idOf(x.uri),
+      name: x.name || "Untitled",
+      artists: [],
+      album: null,
+      show: showUri ? { uri: showUri } : null,
+      image: pickImage(platformImages(x), 120),
+      durationMs: msOf(x),
+      description: htmlToText(x.description || x.htmlDescription || ""),
+      date: Date.parse(date) || 0,
+      played: !!(x.fullyPlayed || played.state === "COMPLETED" || played.isPlayed),
+      progressMs: x.resumePositionMs || played.playPositionMilliseconds || 0,
+      explicit: !!(x.isExplicit || x.explicit),
+    };
   }
 
   /* ---- Library -------------------------------------------------------------- */
@@ -407,7 +453,15 @@ const Api = (() => {
           let playlists = rootlist.status === "fulfilled" ? rootlist.value.map(platformEntity).filter(Boolean) : [];
           if (!playlists.length) playlists = byType("playlist");
 
-          return { playlists, albums: byType("album"), artists: byType("artist") };
+          // Podcasts and audiobooks (Spotify calls both "shows").
+          const shows = items.filter((x) => x && /^spotify:show:/.test(x.uri || "")).map(platformEntity).filter(Boolean);
+          return {
+            playlists,
+            albums: byType("album"),
+            artists: byType("artist"),
+            podcasts: shows.filter((x) => x.type === "show"),
+            audiobooks: shows.filter((x) => x.type === "audiobook"),
+          };
         },
         { force }
       ),
@@ -431,6 +485,8 @@ const Api = (() => {
         artists: list(s.artists).map(gqlEntity).filter(Boolean),
         albums: list(s.albumsV2).map(gqlEntity).filter(Boolean),
         playlists: list(s.playlists).map(gqlEntity).filter(Boolean),
+        podcasts: list(s.podcasts).map(gqlEntity).filter((x) => x && x.type === "show"),
+        audiobooks: list(s.audiobooks).map(gqlEntity).filter(Boolean),
       };
     },
 
@@ -511,6 +567,45 @@ const Api = (() => {
         albums: albums
           .map((x) => gqlEntity({ data: x }))
           .filter((x) => x && !seen.has(x.uri) && seen.add(x.uri)),
+      };
+    },
+
+    /**
+     * A podcast or an audiobook, with its first episodes (newest first)
+     * or chapters (in order). Uses Spotify's own ShowAPI.
+     */
+    async show(id) {
+      const uri = `spotify:show:${id}`;
+      const shows = platform("ShowAPI");
+      const meta = (await shows.getMetadata(uri)) || {};
+      const book = isBook(meta);
+      const pageOf = async (offset) => {
+        if (book && shows.getBookContents) {
+          try {
+            return await shows.getBookContents(uri, { offset, limit: 50 });
+          } catch (err) {
+            warn("Audiobook chapters failed, trying the episode list", err);
+          }
+        }
+        return shows.getContents(uri, { offset, limit: 50, sort: book ? undefined : { field: "PUBLISH_DATE", order: "DESC" }, filters: [] });
+      };
+      const loadMore = async (offset) => {
+        const page = (await pageOf(offset)) || {};
+        const tracks = list(page).map((x) => episodeOf(x, uri)).filter(Boolean);
+        const total = page.totalLength || 0;
+        const next = offset + list(page).length;
+        return { tracks, total, nextOffset: list(page).length && next < total ? next : null };
+      };
+      const first = await loadMore(0);
+      const entity = platformEntity({ ...meta, uri, type: book ? "audiobook" : "show" });
+      return {
+        entity,
+        isBook: book,
+        by: book ? authorsOf(meta) || publisherOf(meta) : publisherOf(meta),
+        description: htmlToText(meta.description || meta.htmlDescription || ""),
+        total: meta.totalLength || meta.totalEpisodes || first.total,
+        ...first,
+        loadMore,
       };
     },
 

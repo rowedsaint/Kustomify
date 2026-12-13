@@ -19,7 +19,8 @@ const DEFAULT_SETTINGS = {
 
   library: {
     collapsed: false, // slim icon-only strip
-    filter: "all",    // "all" | "playlist" | "album" | "artist"
+    filter: "all",    // "all" | "playlist" | "album" | "artist" | "show" | "audiobook"
+    shows: true,      // podcasts and audiobooks: in the library, search and their own pages
   },
 
   lyrics: {

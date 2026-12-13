@@ -13,7 +13,7 @@
 /* ---- Artwork --------------------------------------------------------------- */
 
 function Artwork(src, type, extraClass) {
-  const fallbackIcon = { artist: "user", album: "disc", liked: "heartFilled" }[type] || "music";
+  const fallbackIcon = { artist: "user", album: "disc", liked: "heartFilled", show: "podcast", audiobook: "book" }[type] || "music";
   const classes = ["kfy-art"];
   if (type === "artist") classes.push("kfy-art--round");
   if (type === "liked") classes.push("kfy-art--liked");
@@ -220,6 +220,88 @@ function tagBadges(uri) {
     { class: "kfy-track__tags", title: info.note || info.tags.join(", ") },
     info.tags.slice(0, 3).map((tag) => h("span", { class: "kfy-track__tag", onClick: (e) => (e.stopPropagation(), Router.go({ name: "tags", id: tag })) }, tag))
   );
+}
+
+/* ---- Episode list (podcasts and audiobooks) ------------------------------- */
+
+/**
+ * Episodes of a podcast (cover, name, a line of the description, date and
+ * length) or chapters of an audiobook (number instead of the cover).
+ * Double-click or the play button plays it from the show. Has addTracks()
+ * like TrackList, so LoadMore works with it.
+ */
+function EpisodeList(episodes, { contextUri, isBook = false } = {}) {
+  const box = h("div", { class: "kfy-episodes" + (isBook ? " kfy-episodes--book" : ""), role: "list" });
+  let count = 0;
+  const dateText = (ms) => (ms ? new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+
+  function row(ep, number) {
+    const play = () => Player.playContext(contextUri, ep.uri).catch((err) => States.toast(`Couldn't play: ${err.message}`));
+    const left = ep.durationMs && ep.progressMs && !ep.played ? ep.durationMs - ep.progressMs : 0;
+    const meta = [
+      ep.played ? "Played" : "",
+      isBook ? "" : dateText(ep.date),
+      left ? `${formatLongDuration(left)} left` : ep.durationMs ? formatLongDuration(ep.durationMs) : "",
+    ].filter(Boolean);
+    const el = h(
+      "div",
+      {
+        class: "kfy-episode" + (ep.played ? " is-played" : ""),
+        role: "listitem",
+        tabindex: "0",
+        dataset: { trackUri: ep.uri },
+        onDblclick: play,
+        onKeydown: (e) => e.key === "Enter" && play(),
+      },
+      isBook ? h("div", { class: "kfy-episode__num" }, String(number)) : Artwork(ep.image, "track", "kfy-episode__art"),
+      h(
+        "div",
+        { class: "kfy-episode__text" },
+        h("div", { class: "kfy-episode__name" }, ep.name, ep.explicit ? h("span", { class: "kfy-badge", title: "Explicit" }, "E") : null),
+        !isBook && ep.description ? h("p", { class: "kfy-episode__desc" }, ep.description) : null,
+        h("div", { class: "kfy-episode__meta" }, meta.join(DOT)),
+        ep.progressMs && ep.durationMs && !ep.played
+          ? h("div", { class: "kfy-episode__progress" }, h("span", { style: `width:${Math.min(100, (ep.progressMs / ep.durationMs) * 100).toFixed(1)}%` }))
+          : null
+      ),
+      iconButton("play", "Play", (e) => (e.stopPropagation(), play()), "kfy-episode__play")
+    );
+    return ContextMenu.bind(el, ep);
+  }
+
+  box.addTracks = (more) => {
+    more.forEach((ep) => box.append(row(ep, ++count)));
+    Highlight.refresh();
+  };
+  box.addTracks(episodes);
+  return box;
+}
+
+/**
+ * A pill that follows / saves something (a podcast, an audiobook) and shows
+ * whether you already do. labels: [not saved, saved].
+ */
+function FollowButton(item, labels) {
+  let saved = false;
+  const button = h("button", { type: "button", class: "kfy-pill-btn kfy-tools-btn" }, labels[0]);
+  const show = () => {
+    button.textContent = labels[saved ? 1 : 0];
+    button.classList.toggle("is-on", saved);
+  };
+  Api.inLibrary([item.uri])
+    .then(([found]) => ((saved = !!found), show()))
+    .catch(() => {});
+  button.addEventListener("click", async () => {
+    try {
+      await Api.setInLibrary([item.uri], !saved);
+      saved = !saved;
+      show();
+      Library.refresh();
+    } catch (err) {
+      States.toast(`Couldn't change Your Library: ${err.message}`);
+    }
+  });
+  return button;
 }
 
 /* ---- Page header ----------------------------------------------------------- */

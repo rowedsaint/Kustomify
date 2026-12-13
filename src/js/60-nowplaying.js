@@ -86,11 +86,12 @@ const NowPlaying = (() => {
     card = h(
       "section",
       { class: "kfy-np", "aria-label": "Now playing", dataset: { state: "empty" } },
-      el.art,
+      // Right-click the cover or the song name for the song menu.
+      ContextMenu.bind(el.art, ContextMenu.playing),
       h(
         "div",
         { class: "kfy-np__body" },
-        h("div", { class: "kfy-np__meta" }, el.title, el.artists, el.remote),
+        ContextMenu.bind(h("div", { class: "kfy-np__meta" }, el.title, el.artists, el.remote), ContextMenu.playing),
         h("div", { class: "kfy-np__progress" }, el.current, el.bar, el.duration)
       ),
       h("div", { class: "kfy-np__controls" }, el.shuffle, el.previous, el.play, el.next, el.repeat),

@@ -38,7 +38,7 @@ const FullScreen = (() => {
   function build() {
     const s = settings();
     el.bg = h("div", { class: "kfy-fs__bg" });
-    el.art = h("div", { class: "kfy-fs__art" });
+    el.art = ContextMenu.bind(h("div", { class: "kfy-fs__art" }), ContextMenu.playing);
     el.title = h("h1", { class: "kfy-fs__title" });
     el.artist = h("p", { class: "kfy-fs__artist" });
     el.now = h("span", { class: "kfy-fs__time" }, "0:00");
@@ -76,7 +76,7 @@ const FullScreen = (() => {
         "div",
         { class: "kfy-fs__centre" },
         el.art,
-        h("div", { class: "kfy-fs__meta" }, el.title, el.artist),
+        ContextMenu.bind(h("div", { class: "kfy-fs__meta" }, el.title, el.artist), ContextMenu.playing),
         h("div", { class: "kfy-fs__progress" }, el.now, el.bar, el.length),
         h(
           "div",

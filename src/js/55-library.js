@@ -1,10 +1,12 @@
 /* ==========================================================================
  * 55-library.js
  * --------------------------------------------------------------------------
- * The left sidebar: Liked Songs, playlists, albums and artists.
+ * The left sidebar: Liked Songs, playlists, albums, artists, podcasts
+ * and audiobooks.
  *
  *  - Collapsible to a slim icon strip (button or Ctrl+B); remembered.
- *  - Filter chips: All / Playlists / Albums / Artists; remembered.
+ *  - Filter chips: All / Playlists / Albums / Artists / Podcasts /
+ *    Audiobooks (the last two only when you have some); remembered.
  *  - Click = open, double-click = play.
  *  - Highlights the open page and what is playing.
  *
@@ -19,6 +21,8 @@ const Library = (() => {
     ["playlist", "Playlists"],
     ["album", "Albums"],
     ["artist", "Artists"],
+    ["show", "Podcasts"],
+    ["audiobook", "Audiobooks"],
   ];
 
   let list, chips;
@@ -67,6 +71,8 @@ const Library = (() => {
 
   /* ---- Rendering ----------------------------------------------------------- */
 
+  const showsOn = () => Settings.get("library.shows") !== false;
+
   function visibleItems() {
     const filter = Settings.get("library.filter");
     const liked = {
@@ -80,8 +86,10 @@ const Library = (() => {
       playlist: data.playlists,
       album: data.albums,
       artist: data.artists,
+      show: showsOn() ? data.podcasts || [] : [],
+      audiobook: showsOn() ? data.audiobooks || [] : [],
     };
-    if (filter === "all") return [liked, ...data.playlists, ...data.albums, ...data.artists];
+    if (filter === "all") return [liked, ...groups.playlist, ...groups.album, ...groups.artist, ...groups.show, ...groups.audiobook];
     return filter === "playlist" ? [liked, ...groups.playlist] : groups[filter] || [];
   }
 
@@ -103,7 +111,7 @@ const Library = (() => {
         title: item.name,
         dataset: {
           contextUri: item.uri || "",
-          routeKey: route ? route.name : `${item.type}:${item.id}`,
+          routeKey: route ? route.name : `${(item.uri || "").split(":")[1]}:${item.id}`,
         },
         onClick: open,
         onDblclick: play,
@@ -119,7 +127,12 @@ const Library = (() => {
 
   function render() {
     const filter = Settings.get("library.filter");
-    chips.querySelectorAll(".kfy-chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.filter === filter));
+    chips.querySelectorAll(".kfy-chip").forEach((chip) => {
+      chip.classList.toggle("is-active", chip.dataset.filter === filter);
+      // Podcasts / Audiobooks chips only when you have some.
+      const group = { show: "podcasts", audiobook: "audiobooks" }[chip.dataset.filter];
+      if (group) chip.hidden = !data || !showsOn() || !(data[group] || []).length;
+    });
     if (!data) return;
     const items = visibleItems();
     list.replaceChildren(...(items.length ? items.map(row) : [h("p", { class: "kfy-library__empty" }, "Nothing here yet.")]));
@@ -153,11 +166,18 @@ const Library = (() => {
         )
       );
 
+      // The chips scroll sideways: let the mouse wheel do that too.
+      chips.addEventListener("wheel", (e) => {
+        if (!e.deltaY || chips.scrollWidth <= chips.clientWidth) return;
+        chips.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }, { passive: false });
+
       list = h("div", { class: "kfy-library__list", role: "list", "aria-label": "Your Library" });
       container.append(header, chips, list);
 
       Settings.onChange((path) => {
-        if (path === "library.filter" || path === "*") render();
+        if (path === "library.filter" || path === "library.shows" || path === "*") render();
       });
       Router.onChange(() => data && markActive());
       // Pick up library changes made elsewhere (e.g. on your phone).

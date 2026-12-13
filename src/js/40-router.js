@@ -8,6 +8,8 @@
  *   { name: "search", q: "daft punk" }
  *   { name: "playlist" | "album" | "artist", id: "..." }
  *   { name: "liked" }
+ *   { name: "show", id: "..." }    a podcast or an audiobook
+ *   { name: "podcasts" }           your podcasts and audiobooks
  *
  *   Router.go(route)       open a page (adds to history)
  *   Router.replace(route)  change the current page without adding history
@@ -37,6 +39,7 @@ const Router = (() => {
     album: "album",
     artist: "artist",
     collection: "liked",
+    show: "show", // podcasts and audiobooks
   };
 
   return {
@@ -79,6 +82,7 @@ const Router = (() => {
       if (!parsed) return false;
       const name = ROUTE_FOR_TYPE[parsed.type];
       if (!name) return false;
+      if (name === "show" && Settings.get("library.shows") === false) return false;
       this.go(name === "liked" ? { name } : { name, id: parsed.id });
       return true;
     },
