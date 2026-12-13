@@ -1,28 +1,32 @@
 <div align="center">
 
-<img src="docs/kustomify-banner.svg" width="100%" alt="Kustomify: your own interface for Spotify desktop">
+<img src="docs/kustomify-banner.svg" width="100%" alt="Kustomify for Spotify desktop: paint your music app your way. A paint palette with colourful dabs, and the keywords Colours, Lyrics, Stats, Your space and Full screen.">
 
-**Your own interface for the Spotify desktop app: glassy, calm, and yours down to the last button.**
+**Paint your music app your way.**
 
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-7b61ff?style=flat-square&logo=windows&logoColor=white)](#-install)
-[![Spotify desktop](https://img.shields.io/badge/Spotify-desktop_app-5a7cf0?style=flat-square)](#-install)
-[![Built on Spicetify](https://img.shields.io/badge/built_on-Spicetify-3d9fd6?style=flat-square)](https://spicetify.app)
+[![Spotify desktop](https://img.shields.io/badge/for-Spotify_desktop-1ed760?style=flat-square)](#-install)
+[![Free and open source](https://img.shields.io/badge/licence-MIT-ff6b9a?style=flat-square)](LICENSE)
 [![No tracking](https://img.shields.io/badge/tracking-none-22c7a9?style=flat-square)](#-privacy)
-[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-9d8cff?style=flat-square)](src/js/00-config.js)
+[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-9d8cff?style=flat-square)](CHANGELOG.md)
 
-[Features](#-features) · [Customise](#-customise) · [Shortcuts](#-keyboard-shortcuts) · [Install](#-install) · [Restore](#-restore-and-updates) · [How it works](#-how-it-works) · [Development](#-development) · [Privacy](#-privacy)
+[Features](#-features) · [Customise](#-customise) · [Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Install](#-install) · [Restore](#-restore-and-updates) · [Privacy](#-privacy) · [Licence](#-licence-and-the-official-version)
 
 </div>
 
 <br>
 
-Kustomify swaps Spotify's interface for one it draws itself: a library, a centred search bar and a big Now Playing card on frosted glass, over a soft, blurred copy of the cover that's playing. Pick a player style, move the player to a bar, add lyrics, an equaliser or a visualiser, and make every colour your own.
+### Do you also like your apps to feel clean, calm and *yours*?
 
-No extra accounts. No tracking. One double-click to undo it all.
+Same here. Spotify looks the same on every screen in the world, so Kustomify gives you your own version of it: a quiet, glassy interface over a soft, blurred copy of the cover that's playing, where **every colour, button and panel is your choice**.
+
+Pick a player style. Let the colours follow each album. Put the lyrics beside the song, see how you listen, and save the whole look under a name so you can switch back in one click. Don't like something? Switch it off.
+
+**Free, no accounts, no tracking, and one double-click puts Spotify back exactly as it was.**
 
 <br>
 
-<img src="docs/cards/kustomify-intro.svg" width="100%" alt="Kustomify, a calm, glassy interface for Spotify that you can make entirely your own. Built from scratch: library, search, pages and player, all drawn by Kustomify itself. Twelve player styles: Vinyl, CD, Polaroid, Neon and more, as a big card or a bar. Lyrics that follow: word by word, in time with the song, right beside the player. Every sound control: Spotify's equaliser with stronger presets, speed, crossfade and more. Colours from the cover: the accent follows each album, over a softly blurred background. Undo in one click: restore.bat puts Spotify back exactly as it was.">
+<img src="docs/cards/kustomify-intro.svg" width="100%" alt="Pick your colours. Make it yours. Six swatches: Your colours, the accent follows every album cover or pick your own. Lyrics that follow, word by word, translated, or shared as a picture. Your listening, stats, a monthly recap and smart mixes kept on your PC. Twelve player styles, plus full screen and a floating mini player. Your space, stats, saved looks, tags and quick actions on one page. Undo in one click, restore.bat puts Spotify back exactly as it was.">
 
 <br>
 
@@ -231,7 +235,7 @@ Everything else is installed for you.
    ```bash
    git clone https://github.com/rowedsaint/Kustomify.git
    ```
-4. Double-click **`install.bat`**. It checks your Spotify, offers to install Spicetify if it's missing (type `Y`), then builds Kustomify and applies it. Spotify restarts with Kustomify.
+4. Double-click **`install.bat`**. It checks your Spotify, sets up the small helper Kustomify needs if it's missing (type `Y` when asked), then applies Kustomify. Spotify restarts with Kustomify.
 
 > [!NOTE]
 > If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The scripts are plain text, so you can open them in Notepad to see what they do. Don't run the installer as administrator.
@@ -242,7 +246,7 @@ Everything else is installed for you.
 
 **Undo everything:** double-click **`restore.bat`** and choose:
 - **1**: Spotify goes back to 100% original
-- **2**: back to the Spicetify theme you used before Kustomify (only shown if you had one)
+- **2**: back to the theme you used before Kustomify (only shown if you had one)
 
 **After Spotify updates itself**, Kustomify disappears. Run **`install.bat`** again and it's back, settings and all.
 
@@ -250,13 +254,12 @@ Everything else is installed for you.
 
 ## ⚙️ How it works
 
-Kustomify runs inside the Spotify desktop app. The installer uses [Spicetify](https://spicetify.app) only as a hidden engine to load it in and to handle backups and restores; you never have to set up Spicetify yourself.
-
-- **The interface** is Kustomify's own HTML, CSS and JavaScript, drawn on top of Spotify. Spotify's interface is hidden and keeps playing underneath
-- **Music data** comes from the same services Spotify's own interface uses, with your logged-in session: the library, playlists, search, albums, artists, lyrics and recent searches. No developer account needed
+- **The interface** is Kustomify's own HTML, CSS and JavaScript, drawn inside the Spotify desktop app. Spotify's own interface is hidden and keeps playing underneath
+- **Music data** comes from the same services Spotify's interface uses, with your logged-in session. No developer account needed
 - **Playback** goes through Spotify's own player, so Free, Premium, downloads and Spotify Connect all keep working
+- **Loading it in** is done by [Spicetify](https://spicetify.app), a free, open-source helper. The installer sets it up for you, so you never have to touch it
 
-Because Kustomify never reads Spotify's interface, **Spotify's frequent design updates can't break the layout**. If a big update changes one of Spotify's data queries, its ID in `src/js/00-config.js` is the one place to update.
+Because Kustomify never reads Spotify's interface, **Spotify's design updates can't break the layout**. If a big update changes one of Spotify's data queries, its ID in `src/js/00-config.js` is the one place to update.
 
 <br>
 
@@ -286,6 +289,12 @@ Keep `src/js` ASCII-only: write special characters as escapes, like `"·"` for a
 ```
 install.bat                 double-click: install or update Kustomify
 restore.bat                 double-click: remove Kustomify, restore Spotify
+LICENSE                     MIT licence
+NOTICE.md                   the official version; not affiliated with Spotify
+THIRD-PARTY-NOTICES.md      Spicetify and its licence
+CHANGELOG.md                what changed in each version
+CONTRIBUTING.md             how to help
+SECURITY.md                 how to report a security problem
 scripts/
 ├── install.ps1             checks, builds, copies, applies
 ├── restore.ps1             restores original Spotify (or your previous theme)
@@ -403,18 +412,29 @@ Kustomify collects **nothing** and has no server of its own.
 - Music data, lyrics and recent searches come from Spotify's own services, the same way Spotify's interface gets them. Recent searches are saved to your Spotify account, just as Spotify does
 - Your listening history, tags and notes are counted and kept on your PC only
 - **Lyrics translation** (off by default) sends only the lyrics to Google Translate when Spotify has no translation of its own
-- The installer only goes online to install Spicetify, and only if you say yes
+- The installer only goes online to set up its helper (Spicetify), and only if you say yes
+
+<br>
+
+## 📜 Licence and the official version
+
+Kustomify is **free and open source** under the [MIT License](LICENSE): use it, change it, share it.
+
+The official version lives here, at **[github.com/rowedsaint/Kustomify](https://github.com/rowedsaint/Kustomify)**. If you share a changed version, please give it its own name. The details are in [NOTICE.md](NOTICE.md), and the licence of the software Kustomify works with is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+> [!IMPORTANT]
+> Kustomify is an independent project, **not affiliated with or endorsed by Spotify**. Changing the Spotify app isn't something Spotify supports, so you use it at your own risk. It never touches your account, payments or music, and `restore.bat` undoes everything.
 
 <br>
 
 ## 🤝 Contributing
 
-Ideas, bug reports and pull requests are welcome. Found a bug or want a feature? [Open an issue](https://github.com/rowedsaint/Kustomify/issues).
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), or [open an issue](https://github.com/rowedsaint/Kustomify/issues). Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ---
 
 <div align="center">
-<sub>Made with 🎧 for people who always have something playing.</sub><br>
-<sub>Kustomify is an independent project, not affiliated with or endorsed by Spotify. Built on <a href="https://spicetify.app">Spicetify</a>.</sub><br>
-<sub>Parts of the code and docs were written with the help of AI (Claude).</sub>
+<sub>Made with 🎧 for people who like their apps to feel like theirs.</sub><br>
+<sub>Kustomify is an independent project, not affiliated with or endorsed by Spotify. "Spotify" is a trademark of Spotify AB.</sub><br>
+<sub>Loaded in with the help of <a href="https://spicetify.app">Spicetify</a> (LGPL-2.1). Parts of the code and docs were written with the help of AI (Claude).</sub>
 </div>

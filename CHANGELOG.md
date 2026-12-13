@@ -1,0 +1,34 @@
+# Changelog
+
+## 0.4.0
+
+**Your space and your listening**
+- *Your space*: a new page behind the grid button in the title bar (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Y</kbd>)
+- Listening stats on home, a Stats page with a heatmap, a calendar and streaks
+- Monthly recap, smart mixes, tags and notes on songs
+- Recently played row, with scrolling and a remove button
+
+**Player**
+- Full screen mode, a floating mini player and a song pop-up
+- Spotify Connect device picker
+- Ambient light around the window
+
+**Lyrics, queue and playlists**
+- Lyrics translation, *sing from memory* and lyric pictures to share
+- Drag to reorder the queue; save the queue as a playlist
+- Right-click menus everywhere; playlist tools and wallpapers per playlist
+
+**Settings**
+- Saved looks, backup and restore, start page, compact mode
+- Fix: sliders show their saved value straight away
+
+## 0.3.0
+
+- Sound panel: equaliser with stronger presets, speed, loudness, crossfade, sleep timer
+- Home screen extras: greeting, clock, up next, more by the artist, visualiser
+- Three player positions and twelve player styles
+
+## Earlier
+
+- Kustomify's own interface: library, search, pages, player, lyrics and queue
+- Colours from the cover, gradients, pictures, roundness and fonts
