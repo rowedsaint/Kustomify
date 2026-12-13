@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A short welcome tour the first time you open Kustomify, with confetti at the end. Start it again any time from *Settings > General* or *Your space*
+- Looks good on every window size: the library folds to covers in narrow windows, the player card fits short windows, and big screens are scaled up
+- Playlist *Tools* button now sits next to *Play*
+- Chips, track numbers and lists line up with the headings above them
+
 ## 0.4.0
 
 **Your space and your listening**

@@ -126,6 +126,14 @@ const Shell = (() => {
     spaceButton.classList.toggle("is-on", route.name === "space");
   }
 
+  // In a narrow window the library folds to covers by itself, so the page
+  // keeps enough room. Your own setting is left as it is.
+  const narrowWindow = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false, addEventListener() {} };
+  function applyLibraryFold() {
+    app.classList.toggle("is-library-collapsed", !!Settings.get("library.collapsed") || narrowWindow.matches);
+  }
+  narrowWindow.addEventListener("change", () => app && applyLibraryFold());
+
   function applySettings(path) {
     const all = !path || path === "*";
     if (all || path === "enabled") {
@@ -137,9 +145,7 @@ const Shell = (() => {
     if (all || path === "appearance.spaceButton") {
       spaceButton.hidden = Settings.get("appearance.spaceButton") === false;
     }
-    if (all || path === "library.collapsed") {
-      app.classList.toggle("is-library-collapsed", !!Settings.get("library.collapsed"));
-    }
+    if (all || path === "library.collapsed") applyLibraryFold();
     if (all || path.startsWith("appearance.") || path.startsWith("lyrics.") || path.startsWith("nowPlaying.") || path.startsWith("home.") || path.startsWith("playlists.wallpaper") || path.startsWith("general.")) {
       Theme.apply(app);
       placePlayer();

@@ -956,7 +956,7 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
   grid-template-areas: "art" "meta" "progress" "controls" "extras";
   gap: 0;
   /* Shrinks on short windows so the whole card always fits. */
-  width: clamp(260px, calc(100vh - 380px - var(--kfy-home-extra, 0px)), var(--kfy-card-max, 380px));
+  width: clamp(300px, calc(100vh - 380px - var(--kfy-home-extra, 0px)), var(--kfy-card-max, 380px));
   padding: 14px 14px 16px;
   border-radius: calc(var(--kfy-radius) + 8px);
   text-align: center;
@@ -1498,7 +1498,9 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
 .kfy-settings {
   max-width: 760px;
   margin: 0 auto;
-  padding: 8px 8px 64px;
+  /* Side padding grows with the window, so a narrow page never touches the edge. */
+  padding: 8px clamp(20px, 3vw, 32px) 64px;
+  gap: 0;
 }
 
 .kfy-settings__title {
@@ -3204,7 +3206,7 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
 
 /* With a greeting the big card gets a little smaller, so it still fits. */
 #kfy-app.is-np-big.has-greeting .kfy-np {
-  width: clamp(240px, calc(100vh - 460px - var(--kfy-home-extra, 0px)), var(--kfy-card-max, 380px));
+  width: clamp(300px, calc(100vh - 460px - var(--kfy-home-extra, 0px)), var(--kfy-card-max, 380px));
 }
 
 /* Search bar switched off on the home screen: it folds away, but Ctrl+K
@@ -3600,7 +3602,7 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
     "art extras";
   align-items: center;
   column-gap: 24px;
-  width: min(100%, clamp(520px, calc((100vh - 400px - var(--kfy-home-extra, 0px)) * 1.9), calc(var(--kfy-card-max, 380px) * 1.9)));
+  width: min(100%, clamp(400px, calc((100vh - 400px - var(--kfy-home-extra, 0px)) * 1.9), calc(var(--kfy-card-max, 380px) * 1.9)));
   text-align: left;
 }
 
@@ -5330,4 +5332,260 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
   syntax: "<color>";
   inherits: true;
   initial-value: #9d8cff;
+}
+
+/* ==========================================================================
+ * Even edges: pills and song lists line up with the text above them
+ * ========================================================================== */
+
+/* Pill rows have no side padding of their own; only the library sidebar
+ * keeps its inset so the pills sit inside the panel. */
+#kfy-app .kfy-chips {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#kfy-app .kfy-library .kfy-chips {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* Song lists on pages: the row's own padding sits outside the text edge,
+ * so the numbers line up with the headings while the hover highlight
+ * still has room around the row. */
+#kfy-app .kfy-page .kfy-tracks {
+  margin-left: -12px;
+  margin-right: -12px;
+}
+
+#kfy-app .kfy-page .kfy-track__index {
+  justify-items: start;
+}
+
+#kfy-app .kfy-page .kfy-track__play {
+  margin-left: -9px; /* centres the play icon over where the number was */
+}
+
+/* Play and Tools side by side under the page title */
+#kfy-app .kfy-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ==========================================================================
+ * Introduction tour (79-intro.js)
+ * ========================================================================== */
+
+#kfy-app .kfy-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  animation: kfy-intro-in 300ms var(--kfy-ease);
+}
+
+#kfy-app .kfy-intro.is-leaving {
+  opacity: 0;
+  transition: opacity 250ms var(--kfy-ease);
+}
+
+/* The lit-up hole: everything outside it is dimmed by its huge shadow. */
+#kfy-app .kfy-intro__hole {
+  position: fixed;
+  border-radius: calc(var(--kfy-radius) + 4px);
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62), 0 0 0 2px rgba(var(--kfy-accent-rgb), 0.9), 0 0 32px rgba(var(--kfy-accent-rgb), 0.45);
+  pointer-events: none;
+  transition: left 380ms var(--kfy-ease), top 380ms var(--kfy-ease), width 380ms var(--kfy-ease), height 380ms var(--kfy-ease), box-shadow 380ms var(--kfy-ease);
+}
+
+#kfy-app .kfy-intro__hole.is-empty {
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62);
+}
+
+#kfy-app .kfy-intro__card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: min(360px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border: 1px solid var(--kfy-line);
+  border-radius: calc(var(--kfy-radius) + 4px);
+  background: rgba(18, 18, 22, 0.96);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-intro.is-placed .kfy-intro__card {
+  transition: transform 380ms var(--kfy-ease);
+}
+
+#kfy-app .kfy-intro__card h2 {
+  margin: 14px 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+#kfy-app .kfy-intro__card p {
+  margin: 0;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#kfy-app .kfy-intro__dots {
+  display: flex;
+  gap: 5px;
+}
+
+#kfy-app .kfy-intro__dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: width 300ms var(--kfy-ease), background 300ms var(--kfy-ease);
+}
+
+#kfy-app .kfy-intro__dots i.is-done {
+  background: rgba(var(--kfy-accent-rgb), 0.5);
+}
+
+#kfy-app .kfy-intro__dots i.is-on {
+  width: 18px;
+  background: var(--kfy-accent);
+}
+
+#kfy-app .kfy-intro__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#kfy-app .kfy-intro__spacer {
+  flex: 1;
+}
+
+#kfy-app .kfy-intro__skip {
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--kfy-subtext);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-intro__skip:hover {
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+@keyframes kfy-intro-in {
+  from { opacity: 0; }
+}
+
+#kfy-app.kfy-no-motion .kfy-intro,
+#kfy-app.kfy-no-motion .kfy-intro__hole,
+#kfy-app.kfy-no-motion .kfy-intro__card {
+  animation: none;
+  transition: none;
+}
+
+/* ==========================================================================
+ * Every window size
+ * ========================================================================== */
+
+/* Smaller windows: a slimmer library (below 900px it folds to covers,
+ * see applyLibraryFold in 75-shell.js). */
+@media (max-width: 1150px) {
+  #kfy-app:not(.is-library-collapsed) {
+    --kfy-library-w: 248px;
+  }
+}
+
+/* Short windows: the big card keeps the width its buttons need, and only
+ * the cover gets smaller, so the whole card still fits. */
+@media (max-height: 900px) {
+  #kfy-app.is-np-big:not([data-np-style="cover"]):not([data-np-style="split"]) .kfy-np__art {
+    justify-self: center;
+    width: clamp(110px, calc(100vh - 420px - var(--kfy-home-extra, 0px)), 100%);
+  }
+  #kfy-app.is-np-big.has-greeting:not([data-np-style="cover"]):not([data-np-style="split"]) .kfy-np__art {
+    width: clamp(110px, calc(100vh - 470px - var(--kfy-home-extra, 0px)), 100%);
+  }
+}
+
+/* Short windows: tighter spacing on the home screen. */
+@media (max-height: 760px) {
+  #kfy-app.is-home .kfy-stage {
+    gap: 6px;
+  }
+  #kfy-app .kfy-greet-slot {
+    transform-origin: top center;
+    scale: 0.9;
+    margin-bottom: -6px;
+  }
+}
+
+/* The playlist / album header keeps the cover beside the title for longer,
+ * with a smaller cover, before it stacks. */
+@container (max-width: 640px) {
+  .kfy-page-header {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .kfy-art--hero {
+    width: 140px;
+    height: 140px;
+  }
+}
+
+@container (max-width: 460px) {
+  .kfy-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Big screens: the home screen and pages grow with the window instead of
+ * floating small in the middle. Menus and pop-ups aren't scaled, so they
+ * still open right where you click. */
+@media (min-width: 2000px) and (min-height: 1200px) {
+  #kfy-app .kfy-stage,
+  #kfy-app .kfy-page {
+    zoom: 1.15;
+  }
+  #kfy-app:not(.is-library-collapsed) {
+    --kfy-library-w: 340px;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1350px) {
+  #kfy-app .kfy-stage,
+  #kfy-app .kfy-page {
+    zoom: 1.3;
+  }
+  #kfy-app:not(.is-library-collapsed) {
+    --kfy-library-w: 360px;
+  }
+}
+
+@media (min-width: 3200px) and (min-height: 1800px) {
+  #kfy-app .kfy-stage,
+  #kfy-app .kfy-page {
+    zoom: 1.6;
+  }
+  #kfy-app:not(.is-library-collapsed) {
+    --kfy-library-w: 420px;
+  }
 }

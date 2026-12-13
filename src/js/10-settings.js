@@ -118,6 +118,7 @@ const DEFAULT_SETTINGS = {
   // General behaviour.
   general: {
     startPage: "home",   // "home" | "space" | "stats" | "liked" | "last": the page Kustomify opens on
+    introSeen: false,    // the short tour (79-intro.js) has been shown
   },
 
   // A glow around the window edges in the colours of the cover (76-ambient.js).

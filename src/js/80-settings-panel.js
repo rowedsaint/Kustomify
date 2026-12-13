@@ -381,7 +381,8 @@ const SettingsPanel = (() => {
           "Open Kustomify on",
           select("general.startPage", [["home", "Home"], ["space", "Your space"], ["stats", "Your stats"], ["liked", "Liked Songs"], ["last", "The page I was on last"]], "Start page"),
           "The page you see when Spotify starts."
-        )
+        ),
+        row("Introduction", button("Show the tour", () => Intro.start()), "The short tour from the first time you opened Kustomify.")
       ),
       section(
         "Ambient light",

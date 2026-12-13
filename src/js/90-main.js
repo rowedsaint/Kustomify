@@ -21,6 +21,7 @@ async function boot() {
 
   Shell.mount();
   Shortcuts.bind();
+  Intro.maybeStart(); // the short tour, the first time only
 
   try {
     new Spicetify.Menu.Item("Switch to Kustomify", false, () => Shell.setEnabled(true)).register();
@@ -42,6 +43,7 @@ async function boot() {
     tags: Tags,
     backup: Backup,
     devices: Devices,
+    intro: Intro,
     mixes: Mixes,
     insights: Insights,
     toggle: () => Shell.setEnabled(!Shell.isEnabled()),

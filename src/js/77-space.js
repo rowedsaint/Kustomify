@@ -51,7 +51,8 @@ const Space = (() => {
       action("devices", "Play on a device", (e) => {
         const r = e.currentTarget.getBoundingClientRect();
         Devices.menu(r.left, r.bottom + 6);
-      })
+      }),
+      action("space", "Take the tour", () => Intro.start())
     );
   }
 
