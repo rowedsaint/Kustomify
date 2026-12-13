@@ -9,8 +9,8 @@
  *   Shortcuts.record(id, done)   wait for the next key press and save it
  *   Shortcuts.label(combo)       "Ctrl+Left" -> "Ctrl + \u2190" for display
  *
- * Esc always closes the colour picker / settings window and can't be
- * changed.
+ * Esc always closes the open menu / dialog / full screen / colour picker /
+ * settings window and can't be changed.
  * ========================================================================== */
 
 const Shortcuts = (() => {
@@ -29,8 +29,11 @@ const Shortcuts = (() => {
     { id: "lyrics", label: "Show / hide lyrics", typing: true, run: () => Lyrics.toggle() },
     { id: "queue", label: "Show / hide queue", typing: true, run: () => Queue.toggle() },
     { id: "sound", label: "Equaliser and speed", typing: true, run: () => Sound.toggle() },
+    { id: "fullscreen", label: "Full screen mode", typing: true, run: () => FullScreen.toggle() },
+    { id: "miniPlayer", label: "Mini player", typing: true, run: () => MiniPlayer.toggle() },
     { id: "library", label: "Collapse library", typing: true, run: () => Library.toggleCollapsed() },
     { id: "home", label: "Home", typing: true, run: () => Router.go({ name: "home" }) },
+    { id: "space", label: "Your space", typing: true, run: () => Space.toggle() },
     { id: "settings", label: "Open settings", typing: true, run: () => (SettingsPanel.isOpen() ? SettingsPanel.close() : SettingsPanel.open()) },
     { id: "back", label: "Go back", typing: true, run: () => Router.back() },
     { id: "forward", label: "Go forward", typing: true, run: () => Router.forward() },
@@ -107,7 +110,9 @@ const Shortcuts = (() => {
     if (recording) return captureForRecording(e);
 
     if (e.key === "Escape" && Shell.isEnabled()) {
-      if (ColourPicker.close() || Queue.close() || Sound.close() || (SettingsPanel.isOpen() && (SettingsPanel.close(), true))) {
+      // Dialogs and full screen handle Esc themselves.
+      if (document.querySelector(".kfy-dialog-overlay") || FullScreen.isOpen()) return;
+      if (ContextMenu.close() || ColourPicker.close() || Queue.close() || Sound.close() || (SettingsPanel.isOpen() && (SettingsPanel.close(), true)) || (Space.isOpen() && (Space.toggle(), true))) {
         e.preventDefault();
         e.stopPropagation();
       }

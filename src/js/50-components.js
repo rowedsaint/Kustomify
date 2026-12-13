@@ -59,7 +59,7 @@ function Card(item, { onOpen, onPlay, dataset } = {}) {
     "kfy-card__play"
   );
 
-  return h(
+  const card = h(
     "div",
     {
       class: "kfy-card",
@@ -76,6 +76,7 @@ function Card(item, { onOpen, onPlay, dataset } = {}) {
     h("div", { class: "kfy-card__title" }, item.name),
     h("div", { class: "kfy-card__subtitle" }, item.subtitle || "")
   );
+  return ContextMenu.bind(card, item.track || item);
 }
 
 /** A card for a single song (e.g. "Recently played"): opens its album, plays the song. */
@@ -86,6 +87,7 @@ function TrackCard(t) {
     name: t.name,
     subtitle: t.artists.map((a) => a.name).join(", "),
     image: t.album ? t.album.image : "",
+    track: t,
   };
   return Card(item, {
     onOpen: () => (t.album && t.album.uri ? openEntity(t.album.uri) : Player.playTrack(t.uri)),
@@ -114,8 +116,10 @@ function Shelf(title, items, makeCard = Card) {
  *                 showAlbum:  show the album column (off for album pages)
  *                 showArt:    show small cover art
  *                 numberFrom: first track number
+ *                 editablePlaylist: uri of your own playlist this list shows
+ *                   (adds "Remove from this playlist" to the right-click menu)
  */
-function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true, numberFrom = 1 } = {}) {
+function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true, numberFrom = 1, editablePlaylist = null } = {}) {
   const list = h("div", { class: "kfy-tracks" + (showAlbum ? "" : " kfy-tracks--no-album"), role: "list" });
 
   const play = (t) => {
@@ -130,7 +134,7 @@ function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true
       artists.append(h("a", { onClick: (e) => (e.stopPropagation(), a.uri && openEntity(a.uri)) }, a.name));
     });
 
-    return h(
+    const el = h(
       "div",
       {
         class: "kfy-track",
@@ -155,7 +159,7 @@ function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true
         h(
           "div",
           { class: "kfy-track__text" },
-          h("div", { class: "kfy-track__name" }, t.name, t.explicit ? h("span", { class: "kfy-badge", title: "Explicit" }, "E") : null),
+          h("div", { class: "kfy-track__name" }, t.name, t.explicit ? h("span", { class: "kfy-badge", title: "Explicit" }, "E") : null, tagBadges(t.uri)),
           artists
         )
       ),
@@ -166,8 +170,9 @@ function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true
             (t.album && t.album.name) || ""
           )
         : null,
-      h("div", { class: "kfy-track__duration" }, formatTime(t.durationMs))
+      h("div", { class: "kfy-track__duration" }, t.durationText || formatTime(t.durationMs)) // durationText: e.g. "12 plays" on the Stats page
     );
+    return ContextMenu.bind(el, t, editablePlaylist ? { playlistUri: editablePlaylist, onRemoved: () => el.remove() } : null);
   }
 
   let count = 0;
@@ -206,9 +211,20 @@ function LoadMore(list, page) {
   return button;
 }
 
+/** Your own tags on a song (71-tags.js), as small labels after its name. */
+function tagBadges(uri) {
+  const info = typeof Tags !== "undefined" && Tags.get(uri);
+  if (!info || !info.tags.length) return null;
+  return h(
+    "span",
+    { class: "kfy-track__tags", title: info.note || info.tags.join(", ") },
+    info.tags.slice(0, 3).map((tag) => h("span", { class: "kfy-track__tag", onClick: (e) => (e.stopPropagation(), Router.go({ name: "tags", id: tag })) }, tag))
+  );
+}
+
 /* ---- Page header ----------------------------------------------------------- */
 
-function PageHeader({ item, label, title, meta = [], description = "", playContext = null }) {
+function PageHeader({ item, label, title, meta = [], description = "", playContext = null, actions = [] }) {
   const playButton = playContext
     ? h(
         "button",
@@ -234,7 +250,7 @@ function PageHeader({ item, label, title, meta = [], description = "", playConte
       h("h1", { class: "kfy-page-header__title" }, title || (item && item.name) || ""),
       description ? h("p", { class: "kfy-page-header__description" }, description) : null,
       h("div", { class: "kfy-page-header__meta" }, meta.filter(Boolean).join(DOT)),
-      playButton ? h("div", { class: "kfy-page-header__actions" }, playButton) : null
+      playButton || actions.length ? h("div", { class: "kfy-page-header__actions" }, playButton, actions) : null
     )
   );
 }

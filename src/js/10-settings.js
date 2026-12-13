@@ -30,6 +30,9 @@ const DEFAULT_SETTINGS = {
     blur: true,          // blur lines away from the one being sung
     highlight: "white",  // "white" | "accent" | "custom": colour of the sung words
     highlightColour: "#ffd93d", // used when highlight is "custom"
+    singAlong: false,    // sing from memory: lines stay hidden until they're sung
+    translate: false,    // show a translation under each line
+    translateTo: "en",   // language code for the translation
   },
 
   // Keyboard shortcuts, changeable in the settings window. "" = none.
@@ -40,6 +43,10 @@ const DEFAULT_SETTINGS = {
     lyrics: "Ctrl+Shift+L",
     queue: "Ctrl+Shift+Q",
     sound: "Ctrl+Shift+E",
+    fullscreen: "Ctrl+Shift+F",
+    miniPlayer: "Ctrl+Shift+M",
+    space: "Ctrl+Shift+Y",
+    devices: "",
     library: "Ctrl+B",
     home: "Alt+H",
     settings: "Ctrl+,",
@@ -87,6 +94,9 @@ const DEFAULT_SETTINGS = {
       queue: true,
       sound: true,
       times: true,
+      devices: true,
+      fullscreen: true,
+      miniPlayer: true,
     },
   },
 
@@ -99,6 +109,79 @@ const DEFAULT_SETTINGS = {
     suggestions: true,   // more songs by the artist playing now
     visualiser: false,   // moving bars under the big card
     visualiserStyle: "bars", // "bars" | "mirror" | "dots" | "wave"
+    stats: true,         // your listening stats, in the side panel
+    statsPeriod: "month", // "week" | "month" | "year" | "all"
+    recent: true,        // "Recently played" row along the bottom
+    recentHidden: {},    // { uri: when you removed it } - back once you play it again
+  },
+
+  // General behaviour.
+  general: {
+    startPage: "home",   // "home" | "space" | "stats" | "liked" | "last": the page Kustomify opens on
+  },
+
+  // A glow around the window edges in the colours of the cover (76-ambient.js).
+  ambient: {
+    enabled: false,
+    strength: 0.6,       // 0..1
+    size: 120,           // how far the glow reaches in, in pixels
+    pulse: true,         // pulse with the music
+  },
+
+  // Your listening history, kept on this computer for the stats (61-history.js).
+  history: {
+    keep: true,
+  },
+
+  // Full screen (72-fullscreen.js)
+  fullscreen: {
+    style: "cover",      // "cover" | "vinyl"
+    lyrics: true,        // the current lines of the lyrics beside the cover
+    clock: true,         // the time in the corner
+    hideIdle: true,      // hide the controls and pointer when the mouse rests
+    wholeScreen: true,   // also make the window fill the screen
+  },
+
+  // Mini player window (73-miniplayer.js), always on top of other windows
+  miniPlayer: {
+    style: "bar",        // "bar" | "square"
+    progress: true,
+  },
+
+  // Pop-up when the song changes (63-popup.js)
+  popup: {
+    enabled: true,
+    when: "away",        // "away": only when the big card isn't showing | "always"
+    position: "bottom-right", // "top-left" | "top-right" | "bottom-left" | "bottom-right"
+    seconds: 5,
+  },
+
+  // Right-click menus on songs, albums, playlists and artists (53-context-menu.js)
+  menus: {
+    enabled: true,
+    items: {
+      queue: true,       // Add to queue
+      playlist: true,    // Add to playlist
+      like: true,        // Save to Liked Songs / Your Library
+      goTo: true,        // Go to artist / album
+      copy: true,        // Copy link
+      tags: true,        // Tags and note
+    },
+  },
+
+  // Playlist tools and wallpapers (74-playlist-tools.js)
+  playlists: {
+    tools: true,         // the Tools button on playlist pages
+    wallpapers: true,    // use a playlist's own wallpaper
+    wallpaperWhen: "both", // "playing" | "viewing" | "both"
+    wallpaperDim: 0.35,
+    wallpaperBlur: 0,
+    wallpaperList: {},   // playlist uri -> { name, image }
+  },
+
+  // Your own saved looks (79-looks.js): [{ name, values }]
+  looks: {
+    saved: [],
   },
 
   appearance: {
@@ -106,6 +189,8 @@ const DEFAULT_SETTINGS = {
     accentFromArt: false, // true = accent follows the current album's colours
     panelTint: "#101014", // colour of the glass panels (library, card, search)
     titlebar: "glass",    // "glass" | "clear" | "dark": the bar along the top
+    spaceButton: true,    // the "Your space" button in the title bar (77-space.js)
+    compact: false,       // smaller library, tighter lists, for small screens
 
     background: "artwork", // "artwork" | "solid" | "gradient" | "image"
     artworkDim: 0.5,  // "artwork" = blurred cover of the current song
@@ -197,6 +282,27 @@ const Settings = (() => {
       target[last] = value;
       const saved = save();
       notify(path, value);
+      return saved;
+    },
+
+    /** Replaces a whole group of settings (e.g. "appearance") at once. */
+    setGroup(group, values) {
+      if (!isPlainObject(values)) return true;
+      state[group] = merge(DEFAULT_SETTINGS[group] || {}, values);
+      const saved = save();
+      notify(`${group}.*`, state[group]);
+      return saved;
+    },
+
+    /** A copy of every setting (for backups). */
+    all: () => clone(state),
+
+    /** Replaces every setting with a backup's (missing ones get their defaults). */
+    importAll(values) {
+      if (!isPlainObject(values)) throw new Error("That isn't a Kustomify backup.");
+      state = merge(clone(DEFAULT_SETTINGS), values);
+      const saved = save();
+      notify("*", state);
       return saved;
     },
 

@@ -55,6 +55,19 @@ const NowPlaying = (() => {
     el.lyrics = iconButton("lyrics", "Lyrics (Ctrl+Shift+L)", toggleLyrics, "kfy-np__lyrics");
     el.queue = iconButton("queue", "Queue (Ctrl+Shift+Q)", () => Queue.toggle(), "kfy-np__queue");
     el.sound = iconButton("equaliser", "Equaliser and speed (Ctrl+Shift+E)", () => Sound.toggle(), "kfy-np__sound");
+    el.devices = iconButton(
+      "devices",
+      "Play on another device",
+      () => {
+        const r = el.devices.getBoundingClientRect();
+        Devices.menu(r.left, r.top - 8);
+      },
+      "kfy-np__devices"
+    );
+    // "Playing on Kitchen speaker" when the music plays somewhere else.
+    el.remote = h("div", { class: "kfy-np__remote", hidden: true });
+    el.mini = iconButton("miniPlayer", "Mini player (Ctrl+Shift+M)", () => MiniPlayer.toggle(), "kfy-np__mini");
+    el.fullscreen = iconButton("expand", "Full screen (Ctrl+Shift+F)", () => FullScreen.toggle(), "kfy-np__fullscreen");
     el.volumeIcon = iconButton("volume", "Mute", toggleMute, "kfy-np__volume-btn");
     el.volume = h(
       "div",
@@ -77,11 +90,11 @@ const NowPlaying = (() => {
       h(
         "div",
         { class: "kfy-np__body" },
-        h("div", { class: "kfy-np__meta" }, el.title, el.artists),
+        h("div", { class: "kfy-np__meta" }, el.title, el.artists, el.remote),
         h("div", { class: "kfy-np__progress" }, el.current, el.bar, el.duration)
       ),
       h("div", { class: "kfy-np__controls" }, el.shuffle, el.previous, el.play, el.next, el.repeat),
-      h("div", { class: "kfy-np__extras" }, el.like, el.lyrics, el.queue, el.sound, el.volumeIcon, el.volume)
+      h("div", { class: "kfy-np__extras" }, el.like, el.lyrics, el.queue, el.sound, el.devices, el.mini, el.fullscreen, el.volumeIcon, el.volume)
     );
     return card;
   }
@@ -240,6 +253,15 @@ const NowPlaying = (() => {
     mount(container) {
       container.append(build());
       Player.on("songchange", updateTrack);
+      const showDevice = () => {
+        const d = Devices.active();
+        const away = !!(d && !d.local);
+        el.remote.hidden = !away;
+        el.remote.replaceChildren(...(away ? [icon("devices"), `Playing on ${d.name}`] : []));
+        el.devices.classList.toggle("is-on", away);
+      };
+      Devices.onChange(showDevice);
+      showDevice();
       Player.on("onplaypause", updateStates);
       const markLyrics = () => el.lyrics.classList.toggle("is-on", Lyrics.isOpen() && Router.current().name === "home");
       Router.onChange(markLyrics);

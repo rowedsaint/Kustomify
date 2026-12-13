@@ -34,6 +34,16 @@ async function boot() {
     api: Api,
     player: Player,
     router: Router,
+    history: History,
+    looks: SavedLooks,
+    fullScreen: FullScreen,
+    miniPlayer: MiniPlayer,
+    popup: Popup,
+    tags: Tags,
+    backup: Backup,
+    devices: Devices,
+    mixes: Mixes,
+    insights: Insights,
     toggle: () => Shell.setEnabled(!Shell.isEnabled()),
     /**
      * Tests every data source Kustomify uses and prints a table.

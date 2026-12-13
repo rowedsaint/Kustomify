@@ -97,8 +97,10 @@ const Api = (() => {
   }
 
   function platformTrack(t) {
+    const row = t || {}; // a playlist row keeps its own id (uid) and date added
     t = t && (t.track || t.item || t);
     if (!t || !t.uri) return null;
+    const added = row.addedAt || t.addedAt;
     const album = t.album || t.albumOfTrack || null;
     const artists = list(t.artists).map((a) => ({ name: a.name || (a.profile && a.profile.name) || "", uri: a.uri }));
     return {
@@ -110,6 +112,8 @@ const Api = (() => {
       album: album ? { name: album.name || "", uri: album.uri || null, image: pickImage(platformImages(album), 64) } : null,
       durationMs: msOf(t),
       explicit: !!(t.isExplicit || t.explicit || (t.contentRating && t.contentRating.label === "EXPLICIT")),
+      uid: row.uid || t.uid || null,
+      addedAt: added instanceof Date ? added.getTime() : Date.parse((added && added.isoString) || added) || 0,
     };
   }
 
@@ -127,7 +131,17 @@ const Api = (() => {
     else if (type === "album") subtitle = "Album" + (artistNames ? DOT + artistNames : "");
     else if (type === "artist") subtitle = "Artist";
     else if (type === "show") subtitle = "Podcast" + (x.publisher ? DOT + (x.publisher.name || x.publisher) : "");
-    return { type, uri: x.uri, id: idOf(x.uri), name: x.name || (x.profile && x.profile.name) || "", subtitle, image: pickImage(platformImages(x), 300) };
+    return {
+      type,
+      uri: x.uri,
+      id: idOf(x.uri),
+      name: x.name || (x.profile && x.profile.name) || "",
+      subtitle,
+      image: pickImage(platformImages(x), 300),
+      // Used to find playlists you can add songs to.
+      ownerId: (x.owner && (x.owner.username || x.owner.id || (x.owner.uri && x.owner.uri.split(":")[2]))) || null,
+      ownedBySelf: !!x.isOwnedBySelf,
+    };
   }
 
   /* ---- Normalising: GraphQL shapes ---------------------------------------- */
@@ -244,7 +258,16 @@ const Api = (() => {
       synced,
       provider: l.providerDisplayName || l.provider || "",
       lines: l.lines
-        .map((line) => ({ time: Number(line.startTimeMs) || 0, text: (line.words || "").trim() }))
+        .map((line, i) => ({
+          time: Number(line.startTimeMs) || 0,
+          text: (line.words || "").trim(),
+          // Spotify's own translations, where it has them: { "en": "..." }
+          alts: Object.fromEntries(
+            (Array.isArray(l.alternatives) ? l.alternatives : [])
+              .filter((a) => a && a.language && Array.isArray(a.lines))
+              .map((a) => [String(a.language).toLowerCase().split("-")[0], String(a.lines[i] || "").trim()])
+          ),
+        }))
         .filter((line, i, all) => line.text !== "" || (i > 0 && all[i - 1].text !== "")), // keep single gaps
     };
   }
@@ -253,6 +276,114 @@ const Api = (() => {
 
   return {
     clearCache: () => cache.clear(),
+
+    /* ---- Changing things (right-click menus, playlist tools) ------------ */
+
+    /** Playlists you can add songs to (your own), freshest library first. */
+    async myPlaylists() {
+      const [lib, me] = await Promise.all([this.library(), this.me().catch(() => ({ id: "" }))]);
+      const mine = lib.playlists.filter((p) => p.ownedBySelf || (me.id && p.ownerId === me.id));
+      // If Spotify didn't say who owns what, offer them all (Spotify refuses the ones you can't change).
+      return mine.length || lib.playlists.some((p) => p.ownerId) ? mine : lib.playlists;
+    },
+
+    /** Adds songs to the end of a playlist (in batches Spotify accepts). */
+    async addToPlaylist(playlistUri, uris) {
+      const playlists = platform("PlaylistAPI");
+      for (let i = 0; i < uris.length; i += 100) {
+        await playlists.add(playlistUri, uris.slice(i, i + 100), { after: "end" });
+      }
+    },
+
+    /** Removes playlist rows: items are { uri, uid } (uid = that exact row). */
+    async removeFromPlaylist(playlistUri, items) {
+      const playlists = platform("PlaylistAPI");
+      for (let i = 0; i < items.length; i += 100) {
+        await playlists.remove(playlistUri, items.slice(i, i + 100).map((x) => ({ uri: x.uri, uid: x.uid || "" })));
+      }
+    },
+
+    /** Creates a new playlist at the top of your library; returns its uri. */
+    async createPlaylist(name) {
+      const uri = await platform("RootlistAPI").createPlaylist(name, { before: "start" });
+      cache.delete("library");
+      if (!uri) throw new Error("Spotify didn't create the playlist.");
+      return uri;
+    },
+
+    /** Every song in a playlist (all pages). */
+    async allPlaylistTracks(uri) {
+      const playlists = platform("PlaylistAPI");
+      const out = [];
+      for (let offset = 0; ; offset += 100) {
+        const page = await playlists.getContents(uri, { offset, limit: 100 });
+        const items = list(page);
+        out.push(...items.map(platformTrack).filter(Boolean));
+        if (!items.length || out.length >= (page.totalLength || 0)) break;
+      }
+      return out;
+    },
+
+    /** Whether each uri is in Liked Songs / Your Library. */
+    async inLibrary(uris) {
+      const result = await platform("LibraryAPI").contains(uris);
+      return Array.isArray(result) ? result : uris.map(() => false);
+    },
+
+    /** Saves to (or removes from) Liked Songs / Your Library. */
+    async setInLibrary(uris, save) {
+      const library = platform("LibraryAPI");
+      await (save ? library.add({ uris }) : library.remove({ uris }));
+      cache.delete("library");
+    },
+
+    /** Copies text (e.g. a song link) to the clipboard. */
+    async copy(text) {
+      const clip = Spicetify.Platform && Spicetify.Platform.ClipboardAPI;
+      if (clip && clip.copy) return clip.copy(text);
+      return navigator.clipboard.writeText(text);
+    },
+
+    /**
+     * Spotify's own "recently played": albums, playlists, artists and
+     * Liked Songs, newest first. Spotify fills the list a moment after
+     * start-up, so onChange tells you when it arrives or changes.
+     */
+    recentlyPlayed({ includeHidden = false } = {}) {
+      const api = Spicetify.Platform && Spicetify.Platform.RecentlyPlayedAPI;
+      const raw = (api && api.getContexts && api.getContexts()) || [];
+      const hidden = Settings.get("home.recentHidden") || {};
+      return list(raw)
+        .filter((x) => x && x.uri && ["album", "playlist", "artist", "liked_songs"].includes(x.type))
+        // Removed by you, and not played again since.
+        .filter((x) => includeHidden || !hidden[x.uri] || (x.timestampMs && Number(x.timestampMs) > hidden[x.uri]))
+        .map((x) => ({
+          type: x.type === "liked_songs" ? "liked" : x.type,
+          uri: x.uri,
+          id: idOf(x.uri),
+          name: x.type === "liked_songs" ? "Liked Songs" : x.name || "",
+          subtitle: x.type === "artist" ? "Artist" : x.type === "album" ? list(x.artists).map((a) => a.name).join(", ") : x.owner ? ownerName(x.owner) : "",
+          image: pickImage(list(x.images), 300),
+          playedAt: Number(x.timestampMs) || 0,
+        }));
+    },
+
+    /**
+     * Hides something from "Recently played". Spotify has no way to remove
+     * it from your account, so Kustomify keeps its own list; it comes back
+     * by itself when you play it again.
+     */
+    hideRecent(uri) {
+      Settings.set("home.recentHidden", { ...(Settings.get("home.recentHidden") || {}), [uri]: Date.now() });
+    },
+    showAllRecent() {
+      Settings.set("home.recentHidden", {});
+    },
+    onRecentlyPlayed(fn) {
+      const api = Spicetify.Platform && Spicetify.Platform.RecentlyPlayedAPI;
+      const events = api && api.getEvents && api.getEvents();
+      if (events && events.addListener) events.addListener("update", () => fn());
+    },
 
     /** { id, name } of the logged-in user. */
     me: () =>
@@ -313,10 +444,12 @@ const Api = (() => {
         const next = offset + list(page).length;
         return { tracks, total, nextOffset: list(page).length && next < total ? next : null };
       };
-      const [meta, first] = await Promise.all([playlists.getMetadata(uri), loadMore(0)]);
+      const [meta, first, me] = await Promise.all([playlists.getMetadata(uri), loadMore(0), this.me().catch(() => ({ id: "" }))]);
       const entity = platformEntity({ ...meta, uri, type: "playlist" });
       return {
         entity,
+        // Can you change it? (your own playlist, or one you collaborate on)
+        canEdit: !!((meta.permissions && meta.permissions.canEditItems) || meta.isOwnedBySelf || (me.id && entity.ownerId === me.id)),
         description: htmlToText(meta.description || ""),
         owner: ownerName(meta.owner),
         total: meta.totalLength || first.total,
@@ -410,6 +543,33 @@ const Api = (() => {
     async removeRecentSearches(uris) {
       if (!uris.length) return;
       checkMutation(await graphql("removeRecentSearches", { uris }), "removeFromRecentSearches");
+    },
+
+    /**
+     * Translates lines of text (lyrics) into language `to` ("en", "nl"...).
+     * Uses Google Translate's free service: only the lyrics are sent.
+     * Returns an array the same length (null where it failed).
+     */
+    async translate(texts, to) {
+      const out = new Array(texts.length).fill(null);
+      let start = 0;
+      while (start < texts.length) {
+        // Up to ~1500 characters a request.
+        let end = start;
+        let size = 0;
+        while (end < texts.length && (end === start || size + texts[end].length < 1500)) size += texts[end++].length + 1;
+        const chunk = texts.slice(start, end);
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(chunk.join("\n"))}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Translation failed (${res.status})`);
+        const data = await res.json();
+        const joined = (data && Array.isArray(data[0]) ? data[0] : []).map((part) => (part && part[0]) || "").join("");
+        const lines = joined.split("\n");
+        if (data && data[2] && String(data[2]).split("-")[0] === to) return out; // already in that language
+        chunk.forEach((_, i) => (out[start + i] = (lines[i] || "").trim() || null));
+        start = end;
+      }
+      return out;
     },
 
     /** Lyrics for a track, or null if Spotify has none. */

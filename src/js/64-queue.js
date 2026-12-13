@@ -12,6 +12,8 @@
  *   Next from ...  the rest of the playlist or album that's playing
  *
  * Click a song to jump to it. Point at a song for an X that removes it.
+ * Drag songs up and down to change the order. "Save as playlist" at the
+ * top keeps everything that's coming up as a new playlist.
  * The list updates by itself when the queue changes.
  * ========================================================================== */
 
@@ -23,9 +25,70 @@ const Queue = (() => {
 
   /* ---- Rows ---------------------------------------------------------------- */
 
+  let dragged = null; // the queue entry being dragged
+
+  /** Lets a row be dragged, and other rows be dropped on (before or after). */
+  function draggable(el, item) {
+    el.setAttribute("draggable", "true");
+    el.addEventListener("dragstart", (e) => {
+      dragged = item;
+      el.classList.add("is-dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", item.uri);
+    });
+    el.addEventListener("dragend", () => {
+      dragged = null;
+      el.classList.remove("is-dragging");
+      body.querySelectorAll(".is-drop-before, .is-drop-after").forEach((x) => x.classList.remove("is-drop-before", "is-drop-after"));
+    });
+    const half = (e) => {
+      const r = el.getBoundingClientRect();
+      return e.clientY < r.top + r.height / 2 ? "before" : "after";
+    };
+    el.addEventListener("dragover", (e) => {
+      if (!dragged || dragged === item) return;
+      e.preventDefault();
+      const where = half(e);
+      el.classList.toggle("is-drop-before", where === "before");
+      el.classList.toggle("is-drop-after", where === "after");
+    });
+    el.addEventListener("dragleave", () => el.classList.remove("is-drop-before", "is-drop-after"));
+    el.addEventListener("drop", (e) => {
+      if (!dragged || dragged === item) return;
+      e.preventDefault();
+      const moving = dragged;
+      const where = half(e);
+      el.classList.remove("is-drop-before", "is-drop-after");
+      act(() => Player.reorderQueue([moving], { [where]: item }), "Couldn't move that song");
+    });
+    return el;
+  }
+
+  /** Everything coming up, as a new playlist. */
+  async function saveAsPlaylist() {
+    const q = Player.queue();
+    const uris = [q.current, ...q.queued, ...q.nextUp].filter((x) => x && /^spotify:track:/.test(x.uri)).map((x) => x.uri);
+    if (!uris.length) return States.toast("There's nothing in the queue to save.");
+    const name = await Dialog.prompt({ title: "Save the queue as a playlist", text: `${uris.length} ${uris.length === 1 ? "song" : "songs"}, starting with the one playing now.`, value: "My queue", ok: "Create" });
+    if (!name) return;
+    try {
+      await Api.addToPlaylist(await Api.createPlaylist(name), uris);
+      Library.refresh();
+      States.toast(`Created \u201C${name}\u201D`);
+    } catch (err) {
+      warn("Save queue", err);
+      States.toast("Couldn't create the playlist.");
+    }
+  }
+
   function row(item, { current = false } = {}) {
     const artists = item.artists.map((a) => a.name).join(", ");
-    return h(
+    const el = rowElement(item, current, artists);
+    return current ? el : draggable(el, item);
+  }
+
+  function rowElement(item, current, artists) {
+    return ContextMenu.bind(h(
       "li",
       {
         class: "kfy-queue__item" + (current ? " is-current" : ""),
@@ -54,7 +117,7 @@ const Queue = (() => {
             },
             "kfy-queue__remove"
           )
-    );
+    ), { ...item, type: "track" });
   }
 
   function section(title, items, action) {
@@ -131,7 +194,13 @@ const Queue = (() => {
       panel = h(
         "aside",
         { class: "kfy-queue", "aria-label": "Queue", "aria-hidden": "true" },
-        h("header", { class: "kfy-queue__top" }, h("h2", {}, "Queue"), iconButton("close", "Close queue", () => setOpen(false))),
+        h(
+          "header",
+          { class: "kfy-queue__top" },
+          h("h2", {}, "Queue"),
+          h("button", { type: "button", class: "kfy-queue__clear kfy-queue__save", title: "Save everything coming up as a new playlist", onClick: saveAsPlaylist }, "Save as playlist"),
+          iconButton("close", "Close queue", () => setOpen(false))
+        ),
         body
       );
       panel.inert = true;

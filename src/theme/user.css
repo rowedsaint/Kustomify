@@ -954,7 +954,7 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
   grid-template-areas: "art" "meta" "progress" "controls" "extras";
   gap: 0;
   /* Shrinks on short windows so the whole card always fits. */
-  width: clamp(260px, calc(100vh - 380px), var(--kfy-card-max, 380px));
+  width: clamp(260px, calc(100vh - 380px - var(--kfy-home-extra, 0px)), var(--kfy-card-max, 380px));
   padding: 14px 14px 16px;
   border-radius: calc(var(--kfy-radius) + 8px);
   text-align: center;
@@ -3202,7 +3202,7 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
 
 /* With a greeting the big card gets a little smaller, so it still fits. */
 #kfy-app.is-np-big.has-greeting .kfy-np {
-  width: clamp(240px, calc(100vh - 460px), var(--kfy-card-max, 380px));
+  width: clamp(240px, calc(100vh - 460px - var(--kfy-home-extra, 0px)), var(--kfy-card-max, 380px));
 }
 
 /* Search bar switched off on the home screen: it folds away, but Ctrl+K
@@ -3446,7 +3446,9 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
 #kfy-app.kfy-np-no-lyrics .kfy-np__lyrics,
 #kfy-app.kfy-np-no-queue .kfy-np__queue,
 #kfy-app.kfy-np-no-sound .kfy-np__sound,
-#kfy-app.kfy-np-no-times .kfy-np__time {
+#kfy-app.kfy-np-no-times .kfy-np__time,
+#kfy-app.kfy-np-no-fullscreen .kfy-np__fullscreen,
+#kfy-app.kfy-np-no-mini .kfy-np__mini {
   display: none !important;
 }
 
@@ -3596,7 +3598,7 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
     "art extras";
   align-items: center;
   column-gap: 24px;
-  width: min(100%, clamp(520px, calc((100vh - 400px) * 1.9), calc(var(--kfy-card-max, 380px) * 1.9)));
+  width: min(100%, clamp(520px, calc((100vh - 400px - var(--kfy-home-extra, 0px)) * 1.9), calc(var(--kfy-card-max, 380px) * 1.9)));
   text-align: left;
 }
 
@@ -4039,3 +4041,1291 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
   white-space: nowrap;
 }
 
+
+/* ==========================================================================
+ * Right-click menus (53-context-menu.js)
+ * ======================================================================== */
+#kfy-app .kfy-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 210px;
+  max-width: 300px;
+  max-height: min(420px, calc(100vh - 24px));
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius-sm);
+  background: var(--kfy-surface-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
+  box-shadow: var(--kfy-shadow);
+  scrollbar-width: none;
+  animation: kfy-menu-in 0.12s var(--kfy-ease);
+}
+
+#kfy-app .kfy-menu::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes kfy-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+#kfy-app .kfy-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--kfy-radius-sm) - 3px);
+  background: transparent;
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-menu__item:hover,
+#kfy-app .kfy-menu__item:focus-visible,
+#kfy-app .kfy-menu__item.is-on {
+  background: var(--kfy-active);
+  outline: none;
+}
+
+#kfy-app .kfy-menu__item .kfy-icon,
+#kfy-app .kfy-menu__space {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--kfy-subtext);
+}
+
+#kfy-app .kfy-menu__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kfy-app .kfy-menu__item .kfy-menu__more {
+  width: 12px;
+  height: 12px;
+}
+
+#kfy-app .kfy-menu__line {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--kfy-line);
+}
+
+/* ==========================================================================
+ * Dialogs (52-dialog.js)
+ * ======================================================================== */
+#kfy-app .kfy-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.5);
+  animation: kfy-fade-in 0.15s ease;
+}
+
+#kfy-app .kfy-dialog-overlay.is-leaving {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+@keyframes kfy-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+#kfy-app .kfy-dialog {
+  width: min(420px, calc(100vw - 48px));
+  padding: 24px;
+  border: 1px solid var(--kfy-line);
+  border-radius: calc(var(--kfy-radius) + 4px);
+  background: var(--kfy-surface-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
+  box-shadow: var(--kfy-shadow);
+  color: var(--kfy-text);
+}
+
+#kfy-app .kfy-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+#kfy-app .kfy-dialog p {
+  margin: 0 0 16px;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#kfy-app .kfy-dialog .kfy-input {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+#kfy-app .kfy-dialog__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#kfy-app .kfy-pill-btn--solid {
+  border-color: transparent;
+  background: var(--kfy-text);
+  color: #111;
+}
+
+#kfy-app .kfy-pill-btn--solid:hover {
+  border-color: transparent;
+}
+
+/* ==========================================================================
+ * Song pop-up (63-popup.js)
+ * ======================================================================== */
+#kfy-app .kfy-popup {
+  position: fixed;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 300px;
+  padding: 10px 12px 10px 10px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
+  box-shadow: var(--kfy-shadow);
+  cursor: pointer;
+  animation: kfy-popup-in 0.3s var(--kfy-ease);
+  transition: opacity 0.25s, transform 0.25s var(--kfy-ease);
+}
+
+#kfy-app .kfy-popup--top-left {
+  top: calc(var(--kfy-titlebar-h) + 12px);
+  left: 20px;
+}
+
+#kfy-app .kfy-popup--top-right {
+  top: calc(var(--kfy-titlebar-h) + 12px);
+  right: 20px;
+}
+
+#kfy-app .kfy-popup--bottom-left {
+  bottom: 20px;
+  left: 20px;
+}
+
+#kfy-app .kfy-popup--bottom-right {
+  right: 20px;
+  bottom: 20px;
+}
+
+/* Keep clear of the bottom bar when the player sits there. */
+#kfy-app[data-np-place="bottom"] .kfy-popup--bottom-left,
+#kfy-app[data-np-place="bottom"] .kfy-popup--bottom-right {
+  bottom: 110px;
+}
+
+#kfy-app .kfy-popup.is-leaving {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+@keyframes kfy-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+#kfy-app .kfy-popup__art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--kfy-radius-sm);
+}
+
+#kfy-app .kfy-popup__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#kfy-app .kfy-popup__label {
+  color: var(--kfy-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#kfy-app .kfy-popup__title,
+#kfy-app .kfy-popup__artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kfy-app .kfy-popup__title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#kfy-app .kfy-popup__artist {
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+}
+
+#kfy-app .kfy-popup__close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 7px;
+  opacity: 0;
+}
+
+#kfy-app .kfy-popup:hover .kfy-popup__close {
+  opacity: 1;
+}
+
+/* ==========================================================================
+ * Home: your stats (side panel) and the recently played row (67-home.js)
+ * ======================================================================== */
+#kfy-app .kfy-side__head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 6px;
+}
+
+#kfy-app .kfy-side__head-row .kfy-side__head {
+  padding-bottom: 0;
+}
+
+#kfy-app .kfy-side__numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px 10px 4px;
+}
+
+#kfy-app .kfy-side__numbers > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--kfy-radius-sm);
+  background: var(--kfy-hover);
+}
+
+#kfy-app .kfy-side__numbers .kfy-side__top-artist {
+  grid-column: 1 / -1;
+}
+
+#kfy-app .kfy-side__numbers strong {
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kfy-app .kfy-side__numbers span {
+  color: var(--kfy-subtext);
+  font-size: 12px;
+}
+
+/* The recently played row: only on the home screen. */
+#kfy-app:not(.is-home) .kfy-recent-slot {
+  display: none;
+}
+
+#kfy-app.is-home.has-recent {
+  --kfy-home-extra: 150px;
+}
+
+#kfy-app .kfy-recent-slot {
+  width: min(100%, 1100px);
+  padding: 0 24px;
+}
+
+#kfy-app.is-home.has-recent .kfy-stage {
+  gap: 20px;
+  padding-bottom: 20px;
+}
+
+#kfy-app .kfy-recent-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+#kfy-app .kfy-recent-row__arrows {
+  display: flex;
+  gap: 4px;
+}
+
+#kfy-app .kfy-recent-row__arrow {
+  width: 28px;
+  height: 28px;
+  background: var(--kfy-surface);
+}
+
+#kfy-app .kfy-recent-row__arrow .kfy-icon {
+  width: 16px;
+  height: 16px;
+}
+
+#kfy-app .kfy-recent-row__arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#kfy-app .kfy-recent-row__head {
+  margin: 0 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#kfy-app .kfy-recent-row__list {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+#kfy-app .kfy-recent-row__list::-webkit-scrollbar {
+  display: none;
+}
+
+#kfy-app .kfy-recent-row__item {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 96px;
+  padding: 6px;
+  border-radius: var(--kfy-radius-sm);
+  cursor: pointer;
+}
+
+#kfy-app .kfy-recent-row__item:hover,
+#kfy-app .kfy-recent-row__item:focus-visible,
+#kfy-app .kfy-recent-row__item.is-current {
+  background: var(--kfy-hover);
+}
+
+#kfy-app .kfy-recent-row__art {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+
+#kfy-app .kfy-recent-row__item {
+  scroll-snap-align: start;
+}
+
+#kfy-app .kfy-recent-row__art .kfy-art {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--kfy-radius-sm);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* Round play button in the middle of the cover, shown on hover. */
+#kfy-app .kfy-recent-row__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--kfy-accent);
+  color: #111;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.85);
+  transition: opacity var(--kfy-speed), transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-recent-row__play .kfy-icon {
+  width: 18px;
+  height: 18px;
+}
+
+#kfy-app .kfy-recent-row__item:hover .kfy-recent-row__play,
+#kfy-app .kfy-recent-row__item:focus-visible .kfy-recent-row__play {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
+#kfy-app .kfy-recent-row__play:hover {
+  background: var(--kfy-accent);
+  color: #111;
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+#kfy-app .kfy-recent-row__name {
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+ * Stats page (70-views.js)
+ * ======================================================================== */
+#kfy-app .kfy-stats__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 0 8px;
+}
+
+#kfy-app .kfy-stats__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+
+#kfy-app .kfy-stats__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface);
+}
+
+#kfy-app .kfy-stats__tile strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+#kfy-app .kfy-stats__tile span {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+ * Playlist tools button, saved looks, wallpaper list
+ * ======================================================================== */
+#kfy-app .kfy-tools-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#kfy-app .kfy-tools-btn .kfy-icon {
+  width: 16px;
+  height: 16px;
+}
+
+#kfy-app .kfy-saved-looks__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+#kfy-app .kfy-saved-looks__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--kfy-radius-sm);
+}
+
+#kfy-app .kfy-saved-looks__item:hover {
+  background: var(--kfy-hover);
+}
+
+#kfy-app .kfy-saved-looks__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kfy-app .kfy-saved-looks__date {
+  color: var(--kfy-subtext);
+  font-size: 13px;
+}
+
+#kfy-app .kfy-wallpaper-thumb {
+  flex: none;
+  width: 56px;
+  height: 36px;
+  border-radius: 6px;
+  background: #222 center / cover;
+}
+
+/* ==========================================================================
+ * Full screen mode (72-fullscreen.js)
+ * ======================================================================== */
+#kfy-app .kfy-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #050506;
+  color: #fff;
+  animation: kfy-fade-in 0.3s ease;
+  transition: opacity 0.25s;
+}
+
+#kfy-app .kfy-fs.is-leaving {
+  opacity: 0;
+}
+
+#kfy-app .kfy-fs__bg {
+  position: absolute;
+  inset: -80px;
+  background: center / cover no-repeat;
+  filter: blur(70px) saturate(1.4) brightness(0.45);
+  transform: scale(1.1);
+  transition: background-image 0.6s;
+}
+
+#kfy-app .kfy-fs__top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--kfy-titlebar-h) + 4px) 32px 0;
+  transition: opacity 0.4s;
+}
+
+#kfy-app .kfy-fs__clock {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+#kfy-app .kfy-fs__centre {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 0;
+  padding: 0 32px 40px;
+}
+
+#kfy-app .kfy-fs__art {
+  width: min(46vh, 520px);
+  aspect-ratio: 1;
+}
+
+#kfy-app .kfy-fs__art > .kfy-art {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--kfy-radius) + 4px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+/* Spinning record: the cover is the label in the middle. */
+#kfy-app .kfy-fs__record {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 34%, rgba(255, 255, 255, 0.05) 34.5%, transparent 35.5%),
+    repeating-radial-gradient(circle, #111 0 2px, #191919 2px 4px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+  animation: kfy-spin 8s linear infinite;
+}
+
+#kfy-app .kfy-fs.is-paused .kfy-fs__record {
+  animation-play-state: paused;
+}
+
+#kfy-app .kfy-fs__record > .kfy-art {
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+}
+
+#kfy-app .kfy-fs__meta {
+  max-width: min(80vw, 900px);
+  text-align: center;
+}
+
+#kfy-app .kfy-fs__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(24px, 4vh, 44px);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#kfy-app .kfy-fs__artist {
+  margin: 4px 0 0;
+  font-size: clamp(15px, 2.2vh, 22px);
+  opacity: 0.7;
+}
+
+#kfy-app .kfy-fs__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(70vw, 620px);
+  transition: opacity 0.4s;
+}
+
+#kfy-app .kfy-fs__time {
+  min-width: 40px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+#kfy-app .kfy-fs__time:last-child {
+  text-align: right;
+}
+
+#kfy-app .kfy-fs__bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+
+#kfy-app .kfy-fs__bar:hover {
+  height: 6px;
+}
+
+#kfy-app .kfy-fs__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+}
+
+#kfy-app .kfy-fs__controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  transition: opacity 0.4s;
+}
+
+#kfy-app .kfy-fs .kfy-icon-btn {
+  color: #fff;
+}
+
+#kfy-app .kfy-fs__play {
+  width: 58px;
+  height: 58px;
+  padding: 18px;
+  background: #fff;
+  color: #000 !important;
+}
+
+#kfy-app .kfy-fs__lyrics {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(80vw, 900px);
+  min-height: 96px;
+  text-align: center;
+}
+
+#kfy-app .kfy-fs__line {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+
+#kfy-app .kfy-fs__line--now {
+  font-size: clamp(20px, 3vh, 30px);
+  font-weight: 800;
+  opacity: 1;
+}
+
+/* Idle: buttons and pointer fade away until the mouse moves. */
+#kfy-app .kfy-fs.is-idle {
+  cursor: none;
+}
+
+#kfy-app .kfy-fs.is-idle .kfy-fs__top .kfy-icon-btn,
+#kfy-app .kfy-fs.is-idle .kfy-fs__controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+ * Your space (77-space.js): the grid button in the title bar
+ * ======================================================================== */
+#kfy-app .kfy-titlebar__space.is-on {
+  color: var(--kfy-accent);
+}
+
+#kfy-app .kfy-space__section {
+  margin-top: 28px;
+}
+
+#kfy-app .kfy-space__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+#kfy-app .kfy-space__head .kfy-shelf__title {
+  margin: 0;
+}
+
+#kfy-app .kfy-space__section > .kfy-chips {
+  margin-bottom: 4px;
+}
+
+/* Quick actions: big round-cornered tiles */
+#kfy-app .kfy-space__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#kfy-app .kfy-space__action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius);
+  background: var(--kfy-surface);
+  color: var(--kfy-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--kfy-speed), transform var(--kfy-speed) var(--kfy-ease);
+}
+
+#kfy-app .kfy-space__action:hover {
+  background: var(--kfy-active);
+  transform: translateY(-1px);
+}
+
+#kfy-app .kfy-space__action .kfy-icon {
+  color: var(--kfy-accent);
+}
+
+#kfy-app .kfy-page--space .kfy-stats__tile strong {
+  overflow: hidden;
+  font-size: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Saved looks as little previews */
+#kfy-app .kfy-space__looks,
+#kfy-app .kfy-space__walls {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+#kfy-app .kfy-space__look,
+#kfy-app .kfy-space__wall {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--kfy-radius);
+  background: transparent;
+  color: var(--kfy-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-space__look:hover,
+#kfy-app .kfy-space__wall:hover {
+  background: var(--kfy-hover);
+}
+
+#kfy-app .kfy-space__look-preview,
+#kfy-app .kfy-space__wall-img {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--kfy-line);
+  border-radius: var(--kfy-radius-sm);
+  background: #1a1a22 center / cover no-repeat;
+}
+
+#kfy-app .kfy-space__look--new .kfy-space__look-preview {
+  border-style: dashed;
+  background: var(--kfy-surface);
+  color: var(--kfy-subtext);
+}
+
+#kfy-app .kfy-space__look-name,
+#kfy-app .kfy-space__wall > span:last-child {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+ * Recently played: the remove button
+ * ======================================================================== */
+#kfy-app .kfy-recent-row__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--kfy-speed);
+}
+
+#kfy-app .kfy-recent-row__remove .kfy-icon {
+  width: 12px;
+  height: 12px;
+}
+
+#kfy-app .kfy-recent-row__item:hover .kfy-recent-row__remove {
+  opacity: 1;
+}
+
+#kfy-app .kfy-recent-row__remove:hover {
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+}
+
+/* ==========================================================================
+ * Menus: a small grey hint on the right (device type)
+ * ======================================================================== */
+#kfy-app .kfy-menu__hint {
+  flex: none;
+  color: var(--kfy-faint);
+  font-size: 12px;
+}
+
+#kfy-app .kfy-menu__item.is-on .kfy-menu__label,
+#kfy-app .kfy-menu__item.is-on .kfy-icon {
+  color: var(--kfy-accent);
+}
+
+/* ==========================================================================
+ * Devices: "Playing on ..." under the song on the player
+ * ======================================================================== */
+#kfy-app .kfy-np__remote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--kfy-accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+#kfy-app .kfy-np__remote .kfy-icon {
+  width: 14px;
+  height: 14px;
+}
+
+#kfy-app .kfy-np__devices.is-on {
+  color: var(--kfy-accent);
+}
+
+#kfy-app.kfy-np-no-devices .kfy-np__devices {
+  display: none !important;
+}
+
+/* ==========================================================================
+ * Tags: chips in the dialog, labels in song lists, text boxes
+ * ======================================================================== */
+#kfy-app .kfy-tag-chips {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+#kfy-app .kfy-textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--kfy-radius-sm);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+#kfy-app .kfy-track__tags {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+#kfy-app .kfy-track__tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(var(--kfy-accent-rgb), 0.18);
+  color: var(--kfy-accent);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-track__tag:hover {
+  background: rgba(var(--kfy-accent-rgb), 0.3);
+}
+
+#kfy-app .kfy-settings__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
+ * Heatmap (days x hours) and calendar (days you listened)
+ * ======================================================================== */
+#kfy-app .kfy-heat {
+  display: grid;
+  grid-template-columns: 36px repeat(24, minmax(10px, 1fr));
+  gap: 3px;
+  max-width: 900px;
+}
+
+#kfy-app .kfy-heat__hour,
+#kfy-app .kfy-heat__day {
+  color: var(--kfy-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+#kfy-app .kfy-heat__day {
+  align-self: center;
+}
+
+#kfy-app .kfy-heat__cell,
+#kfy-app .kfy-cal__day {
+  --v: 0;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  background-image: linear-gradient(rgba(var(--kfy-accent-rgb), var(--v)), rgba(var(--kfy-accent-rgb), var(--v)));
+}
+
+#kfy-app .kfy-cal {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+#kfy-app .kfy-cal__week {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  gap: 4px;
+}
+
+#kfy-app .kfy-cal__day {
+  width: 14px;
+  height: 14px;
+}
+
+#kfy-app .kfy-cal__day.is-future {
+  visibility: hidden;
+}
+
+/* ==========================================================================
+ * Monthly recap: big cards
+ * ======================================================================== */
+#kfy-app .kfy-recap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+#kfy-app .kfy-recap__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 180px;
+  padding: 22px;
+  border: 1px solid var(--kfy-line);
+  border-radius: calc(var(--kfy-radius) + 4px);
+  background: var(--kfy-surface);
+  overflow: hidden;
+}
+
+#kfy-app .kfy-recap__card--hero {
+  background: linear-gradient(140deg, rgba(var(--kfy-accent-rgb), 0.55), rgba(var(--kfy-accent-rgb), 0.08) 70%), var(--kfy-surface);
+}
+
+#kfy-app .kfy-recap__card--song {
+  grid-row: span 2;
+}
+
+#kfy-app .kfy-recap__art {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: var(--kfy-radius);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+#kfy-app .kfy-recap__kicker {
+  color: var(--kfy-subtext);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#kfy-app .kfy-recap__card h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+#kfy-app .kfy-recap__card p {
+  margin: 0;
+  color: var(--kfy-subtext);
+  font-size: 14px;
+}
+
+#kfy-app .kfy-recap__big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#kfy-app .kfy-recap__big strong {
+  font-size: 54px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+#kfy-app .kfy-recap__big span {
+  color: var(--kfy-subtext);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+ * Your space: smart mixes
+ * ======================================================================== */
+#kfy-app .kfy-space__mixes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+#kfy-app .kfy-space__mix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--kfy-radius);
+  background: transparent;
+  color: var(--kfy-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#kfy-app .kfy-space__mix:hover {
+  background: var(--kfy-hover);
+}
+
+#kfy-app .kfy-space__mix-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--kfy-radius-sm);
+  background: linear-gradient(140deg, rgba(var(--kfy-accent-rgb), 0.6), #15151b);
+  color: #fff;
+}
+
+#kfy-app .kfy-space__mix-art.is-grid {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+#kfy-app .kfy-space__mix-art > span {
+  width: 100%;
+  height: 100%;
+  background: center / cover no-repeat;
+}
+
+#kfy-app .kfy-space__mix-sub {
+  color: var(--kfy-subtext);
+  font-size: 12.5px;
+}
+
+/* ==========================================================================
+ * Queue: drag to reorder, save as playlist
+ * ======================================================================== */
+#kfy-app .kfy-queue__save {
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+#kfy-app .kfy-queue__item[draggable="true"] {
+  cursor: grab;
+}
+
+#kfy-app .kfy-queue__item.is-dragging {
+  opacity: 0.4;
+}
+
+#kfy-app .kfy-queue__item.is-drop-before {
+  box-shadow: inset 0 2px 0 var(--kfy-accent);
+}
+
+#kfy-app .kfy-queue__item.is-drop-after {
+  box-shadow: inset 0 -2px 0 var(--kfy-accent);
+}
+
+/* ==========================================================================
+ * Lyrics: translation under each line, and "sing from memory"
+ * ======================================================================== */
+#kfy-app .kfy-ly__translation {
+  display: block;
+  margin-top: 4px;
+  color: var(--kfy-subtext);
+  font-size: 0.55em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Lines still to come show as blank bars until they're sung. */
+#kfy-app.kfy-ly-singalong .kfy-ly__body.is-synced .kfy-ly__line:not(.is-active):not(.is-past) .kfy-ly__word {
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+}
+
+#kfy-app.kfy-ly-singalong .kfy-ly__body.is-synced .kfy-ly__line:not(.is-active):not(.is-past) .kfy-ly__translation {
+  visibility: hidden;
+}
+
+/* ==========================================================================
+ * Ambient light (76-ambient.js): a glow around the window edges
+ * ======================================================================== */
+#kfy-app .kfy-ambient {
+  --kfy-amb-colour: var(--kfy-accent);
+  --kfy-amb-level: 0.5;
+  --kfy-amb-strength: 0.6;
+  --kfy-amb-size: 120px;
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  box-shadow: inset 0 0 calc(var(--kfy-amb-size) * (0.55 + var(--kfy-amb-level) * 0.6)) calc(var(--kfy-amb-size) * 0.08 * var(--kfy-amb-level))
+    color-mix(in srgb, var(--kfy-amb-colour) calc(var(--kfy-amb-strength) * (55% + var(--kfy-amb-level) * 45%)), transparent);
+  transition: --kfy-amb-colour 1.2s ease;
+}
+
+/* ==========================================================================
+ * Compact mode (Settings > Appearance)
+ * ======================================================================== */
+#kfy-app.kfy-compact {
+  --kfy-library-w: 240px;
+  --kfy-bar-w: 640px;
+}
+
+#kfy-app.kfy-compact.is-library-collapsed {
+  --kfy-library-w: 64px;
+}
+
+#kfy-app.kfy-compact .kfy-lib-item {
+  gap: 10px;
+  padding: 4px 6px;
+}
+
+#kfy-app.kfy-compact .kfy-lib-item .kfy-art {
+  width: 38px;
+  height: 38px;
+}
+
+#kfy-app.kfy-compact .kfy-page {
+  gap: 24px;
+  padding: 18px 20px 32px;
+}
+
+#kfy-app.kfy-compact .kfy-track {
+  padding: 3px 10px;
+}
+
+#kfy-app.kfy-compact .kfy-shelf__grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+#kfy-app.kfy-compact .kfy-queue__item {
+  padding: 4px 8px;
+}
+
+#kfy-app.kfy-compact.is-home .kfy-stage {
+  gap: 18px;
+}
+
+/* Lets the glow colour fade smoothly from song to song. */
+@property --kfy-amb-colour {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9d8cff;
+}

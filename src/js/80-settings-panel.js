@@ -169,6 +169,72 @@ const SettingsPanel = (() => {
     );
   }
 
+  /** Open / Close for the mini player; its label follows the window. */
+  let miniBtn = null;
+  MiniPlayer.onChange(() => miniBtn && (miniBtn.textContent = MiniPlayer.isOpen() ? "Close" : "Open"));
+  function miniButton() {
+    miniBtn = button(MiniPlayer.isOpen() ? "Close" : "Open", () => MiniPlayer.toggle());
+    return miniBtn;
+  }
+
+  /** Your saved looks (79-looks.js): put one back, or delete it. */
+  function savedLooks() {
+    const list = SavedLooks.list();
+    const save = button("Save current look", async () => {
+      const name = await Dialog.prompt({
+        title: "Save this look",
+        text: "Saves your colours, background, player, home screen, lyrics, full screen and mini player settings. Using a name you already have replaces it.",
+        value: `Look ${list.length + 1}`,
+        ok: "Save",
+      });
+      if (!name) return;
+      States.toast(SavedLooks.save(name) ? `Saved \u201C${name.trim()}\u201D` : "Couldn't save it: your background picture may be too big. Try a smaller one.");
+    });
+    return h(
+      "div",
+      { class: "kfy-saved-looks" },
+      list.length
+        ? h(
+            "ul",
+            { class: "kfy-saved-looks__list" },
+            list.map((look) =>
+              h(
+                "li",
+                { class: "kfy-saved-looks__item" },
+                h("span", { class: "kfy-saved-looks__name" }, look.name),
+                h("span", { class: "kfy-saved-looks__date" }, new Date(look.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })),
+                button("Use", () => (SavedLooks.apply(look.name), States.toast(`Switched to \u201C${look.name}\u201D`))),
+                iconButton("close", `Delete ${look.name}`, async () => {
+                  if (await Dialog.confirm({ title: "Delete this look?", text: `\u201C${look.name}\u201D will be gone for good.`, ok: "Delete" })) SavedLooks.remove(look.name);
+                })
+              )
+            )
+          )
+        : h("p", { class: "kfy-settings__note" }, "No saved looks yet. Set Kustomify up the way you like it, then save it here to switch back any time."),
+      h("div", { class: "kfy-settings__actions" }, save)
+    );
+  }
+
+  /** The playlists that have their own wallpaper, each with a remove button. */
+  function wallpaperList() {
+    const list = Object.entries(Settings.get("playlists.wallpaperList") || {});
+    if (!list.length) return h("p", { class: "kfy-settings__note" }, "No playlist wallpapers yet. Open a playlist and choose Tools \u203A Set a wallpaper.");
+    return h(
+      "ul",
+      { class: "kfy-saved-looks__list" },
+      list.map(([uri, w]) =>
+        h(
+          "li",
+          { class: "kfy-saved-looks__item" },
+          h("span", { class: "kfy-wallpaper-thumb", style: { backgroundImage: `url(${JSON.stringify(w.image)})` } }),
+          h("span", { class: "kfy-saved-looks__name" }, w.name || "Playlist"),
+          button("Open", () => openEntity(uri)),
+          iconButton("close", `Remove the wallpaper of ${w.name || "this playlist"}`, () => PlaylistTools.setWallpaperFor({ uri, name: w.name }, null))
+        )
+      )
+    );
+  }
+
   /** A small picture that hints at what a look will do. */
   function lookPreview(v) {
     if (v.background === "gradient") return `linear-gradient(135deg, ${v.gradientFrom}, ${v.gradientTo})`;
@@ -293,6 +359,7 @@ const SettingsPanel = (() => {
     ColourPicker.close();
     body.replaceChildren(
       section("Quick looks", looks()),
+      section("Your looks", savedLooks()),
       section(
         "Colours",
         row("Accent colour", accentField(), "The first swatch follows the colours of each song's cover."),
@@ -301,10 +368,31 @@ const SettingsPanel = (() => {
       section(
         "Appearance",
         row("Title bar", choice("appearance.titlebar", [["glass", "Glass"], ["clear", "Clear"], ["dark", "Dark"]]), "The bar along the top, behind the window buttons."),
+        row("Compact mode", toggle("appearance.compact", "Compact mode"), "A narrower library and tighter lists, for small screens."),
+        row("Your space button", toggle("appearance.spaceButton", "Your space button"), "The grid button in the title bar: your stats, looks, recently played and shortcuts in one place."),
         row("Panel transparency", range("appearance.panelOpacity", { min: 0.05, max: 0.95, step: 0.05, format: (v) => `${Math.round((1 - v) * 100)}%`, label: "Panel transparency" })),
         row("Corner roundness", range("appearance.radius", { min: 0, max: 28, step: 1, format: px, label: "Corner roundness" })),
         row("Font", select("appearance.font", Object.entries(FONTS).map(([key, f]) => [key, f.label]), "Font")),
         row("Animations", toggle("appearance.animations", "Animations"))
+      ),
+      section(
+        "General",
+        row(
+          "Open Kustomify on",
+          select("general.startPage", [["home", "Home"], ["space", "Your space"], ["stats", "Your stats"], ["liked", "Liked Songs"], ["last", "The page I was on last"]], "Start page"),
+          "The page you see when Spotify starts."
+        )
+      ),
+      section(
+        "Ambient light",
+        row("Glow around the window", toggle("ambient.enabled", "Ambient light"), "A soft glow along the edges in the colours of the cover, like lights behind a TV."),
+        Settings.get("ambient.enabled")
+          ? [
+              row("Strength", range("ambient.strength", { min: 0.1, max: 1, step: 0.05, format: percent, label: "Glow strength" })),
+              row("Size", range("ambient.size", { min: 40, max: 300, step: 10, format: px, label: "Glow size" })),
+              row("Pulse with the music", toggle("ambient.pulse", "Pulse with the music"), "Follows the beat when Spotify has beat data for the song; breathes gently otherwise."),
+            ]
+          : null
       ),
       section(
         "Background",
@@ -321,6 +409,18 @@ const SettingsPanel = (() => {
         row("Visualiser", toggle("home.visualiser", "Visualiser"), "Bars under the big card. They follow the music when Spotify has beat data for the song."),
         Settings.get("home.visualiser")
           ? row("Visualiser look", choice("home.visualiserStyle", [["bars", "Bars"], ["mirror", "Mirror"], ["dots", "Dots"], ["wave", "Wave"]]))
+          : null,
+        row("Your stats", toggle("home.stats", "Listening stats"), "Minutes listened, plays and your top artist and songs, beside the player."),
+        Settings.get("home.stats")
+          ? row("Stats for", choice("home.statsPeriod", Object.entries(History.PERIOD_LABELS)))
+          : null,
+        row("Recently played", toggle("home.recent", "Recently played row"), "Albums, playlists and artists you played lately, along the bottom. Point at one and click \u2715 to remove it."),
+        Object.keys(Settings.get("home.recentHidden") || {}).length
+          ? row(
+              "Removed from recently played",
+              button("Show them again", () => Api.showAllRecent()),
+              `${Object.keys(Settings.get("home.recentHidden")).length} hidden. They also come back by themselves when you play them again.`
+            )
           : null
       ),
       section(
@@ -344,7 +444,41 @@ const SettingsPanel = (() => {
         row("Lyrics", toggle("nowPlaying.parts.lyrics", "Lyrics button")),
         row("Queue", toggle("nowPlaying.parts.queue", "Queue button")),
         row("Sound", toggle("nowPlaying.parts.sound", "Sound button")),
-        row("Song times", toggle("nowPlaying.parts.times", "Song times"))
+        row("Song times", toggle("nowPlaying.parts.times", "Song times")),
+        row("Devices", toggle("nowPlaying.parts.devices", "Devices button"), Devices.supported() ? "Play on your phone, speaker or TV (Spotify Connect)." : "Spotify Connect isn't available in this version of Spotify."),
+        row("Mini player", toggle("nowPlaying.parts.miniPlayer", "Mini player button")),
+        row("Full screen", toggle("nowPlaying.parts.fullscreen", "Full screen button"))
+      ),
+      section(
+        "Full screen",
+        row("Open full screen", button("Open", () => FullScreen.open()), "Also Ctrl+Shift+F or the expand button on the player. Esc leaves."),
+        row("Look", choice("fullscreen.style", [["cover", "Cover"], ["vinyl", "Spinning record"]])),
+        row("Lyrics", toggle("fullscreen.lyrics", "Lyrics in full screen"), "The current line under the controls, for songs with timed lyrics."),
+        row("Clock", toggle("fullscreen.clock", "Clock in full screen")),
+        row("Hide buttons when idle", toggle("fullscreen.hideIdle", "Hide buttons when idle"), "The buttons and pointer fade out when you stop moving the mouse."),
+        row("Fill the whole monitor", toggle("fullscreen.wholeScreen", "Fill the whole monitor"), "Off: it fills the Spotify window only.")
+      ),
+      section(
+        "Mini player",
+        row(
+          "Mini player window",
+          miniButton(),
+          MiniPlayer.supported() ? "A small window that stays on top of other apps. Also Ctrl+Shift+M." : "This version of Spotify can't open floating windows."
+        ),
+        row("Look", choice("miniPlayer.style", [["bar", "Bar"], ["square", "Square"]])),
+        row("Progress line", toggle("miniPlayer.progress", "Progress line"))
+      ),
+      section(
+        "Song pop-up",
+        row("Show a pop-up when the song changes", toggle("popup.enabled", "Song pop-up")),
+        Settings.get("popup.enabled")
+          ? [
+              row("When", choice("popup.when", [["away", "When the big card isn't showing"], ["always", "Always"]])),
+              row("Corner", choice("popup.position", [["top-left", "Top left"], ["top-right", "Top right"], ["bottom-left", "Bottom left"], ["bottom-right", "Bottom right"]])),
+              row("Stays for", range("popup.seconds", { min: 2, max: 15, step: 1, format: (v) => `${v} s`, label: "Pop-up seconds" })),
+              row("Try it", button("Preview", () => Popup.preview())),
+            ]
+          : null
       ),
       section(
         "Lyrics",
@@ -354,14 +488,78 @@ const SettingsPanel = (() => {
         row("Highlight", choice("lyrics.highlight", [["white", "White"], ["accent", "Accent"], ["custom", "Custom"]])),
         Settings.get("lyrics.highlight") === "custom" ? row("Highlight colour", colour("lyrics.highlightColour", "Lyrics highlight colour", BASE_COLOURS.highlight)) : null,
         row("Word by word", toggle("lyrics.karaoke", "Word by word"), "Off: the whole line lights up at once."),
-        row("Blur other lines", toggle("lyrics.blur", "Blur other lines"))
+        row("Blur other lines", toggle("lyrics.blur", "Blur other lines")),
+        row("Sing from memory", toggle("lyrics.singAlong", "Sing from memory"), "Lines stay hidden until they're sung. Only for lyrics that follow the song."),
+        row("Translate", toggle("lyrics.translate", "Translate lyrics"), "A translation under each line. Uses Spotify's own when it has one, otherwise Google Translate (only the lyrics are sent)."),
+        Settings.get("lyrics.translate")
+          ? row(
+              "Translate into",
+              select(
+                "lyrics.translateTo",
+                [["en", "English"], ["nl", "Dutch"], ["fr", "French"], ["de", "German"], ["es", "Spanish"], ["pt", "Portuguese"], ["it", "Italian"], ["pl", "Polish"], ["tr", "Turkish"], ["ar", "Arabic"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-CN", "Chinese"]],
+                "Translation language"
+              )
+            )
+          : null,
+        h("p", { class: "kfy-settings__note" }, "Tip: right-click a lyric line to copy it or turn it into a picture to share.")
       ),
       section(
         "Sound",
         row("Equaliser and speed", button("Open", () => Sound.toggle()), "Bass, treble and playback speed. Also on the Now Playing card or Ctrl+Shift+E."),
         row("Keep speed for every song", toggle("sound.keepSpeed", "Keep speed for every song"))
       ),
+      section(
+        "Playlists",
+        row("Playlist tools", toggle("playlists.tools", "Playlist tools"), "A Tools button on playlist pages: remove duplicates, sorted copies, merging and wallpapers."),
+        row("Playlist wallpapers", toggle("playlists.wallpapers", "Playlist wallpapers"), "Give a playlist its own background picture (Tools \u203A Set a wallpaper)."),
+        Settings.get("playlists.wallpapers")
+          ? [
+              row("Show the wallpaper", choice("playlists.wallpaperWhen", [["both", "Viewing or playing"], ["viewing", "While viewing"], ["playing", "While playing"]])),
+              row("Darken", range("playlists.wallpaperDim", { min: 0, max: 0.9, step: 0.05, format: percent, label: "Darken wallpapers" })),
+              row("Blur", range("playlists.wallpaperBlur", { min: 0, max: 40, step: 1, format: px, label: "Blur wallpapers" })),
+              wallpaperList(),
+            ]
+          : null
+      ),
+      section(
+        "Right-click menus",
+        row("Right-click menus", toggle("menus.enabled", "Right-click menus"), "Right-click a song, album, playlist or artist for more options."),
+        Settings.get("menus.enabled")
+          ? [
+              row("Add to queue", toggle("menus.items.queue", "Add to queue")),
+              row("Add to playlist", toggle("menus.items.playlist", "Add to playlist")),
+              row("Save / Like", toggle("menus.items.like", "Save or like")),
+              row("Go to artist / album", toggle("menus.items.goTo", "Go to artist or album")),
+              row("Copy link", toggle("menus.items.copy", "Copy link")),
+              row("Tags and note", toggle("menus.items.tags", "Tags and note")),
+            ]
+          : null
+      ),
+      section(
+        "Listening history",
+        row("Count what I play", toggle("history.keep", "Count what I play"), "Used for your stats. Stays on this PC only."),
+        row(
+          "Your stats",
+          button("Open", () => Router.go({ name: "stats" })),
+          `${formatNumber(History.count())} ${History.count() === 1 ? "play" : "plays"} counted so far.`
+        ),
+        row(
+          "Clear history",
+          button("Clear", async () => {
+            if (await Dialog.confirm({ title: "Clear your listening history?", text: "Your stats start again from zero. This can't be undone.", ok: "Clear" })) {
+              History.clear();
+              render();
+            }
+          })
+        )
+      ),
       section("Library", row("Collapse to covers", toggle("library.collapsed", "Collapse library"))),
+      section(
+        "Backup",
+        h("p", { class: "kfy-settings__note" }, "Keep your settings, saved looks, listening history, tags and notes safe, or move them to another PC."),
+        row("Save a backup", h("div", { class: "kfy-settings__buttons" }, button("Save file", () => Backup.saveFile()), button("Copy as text", () => Backup.copy())), "The file goes to your Downloads folder."),
+        row("Restore a backup", h("div", { class: "kfy-settings__buttons" }, button("Choose file", () => Backup.chooseFile()), button("Paste text", () => Backup.paste())), "Replaces what Kustomify has now. It asks first.")
+      ),
       section(
         "Keyboard shortcuts",
         h("p", { class: "kfy-settings__note" }, "Click a shortcut, then press the keys you want. Esc cancels, Backspace removes it."),
@@ -395,7 +593,9 @@ const SettingsPanel = (() => {
   // Rebuild when something changes which controls are shown.
   Settings.onChange((path) => {
     if (!body || Shortcuts.isRecording()) return;
-    if (["*", "appearance.background", "lyrics.highlight", "shortcuts", "home.visualiser", "nowPlaying.place"].includes(path)) render();
+    const reshape = ["*", "appearance.background", "lyrics.highlight", "shortcuts", "home.visualiser", "home.stats", "nowPlaying.place", "popup.enabled", "menus.enabled", "playlists.wallpapers", "playlists.wallpaperList", "looks.saved", "ambient.enabled", "lyrics.translate", "home.recentHidden"];
+    // ".*" = a whole group changed at once (a saved look was put back).
+    if (reshape.includes(path) || path.endsWith(".*")) render();
   });
 
   return {

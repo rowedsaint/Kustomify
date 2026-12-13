@@ -8,7 +8,7 @@
 [![Spotify desktop](https://img.shields.io/badge/Spotify-desktop_app-5a7cf0?style=flat-square)](#-install)
 [![Built on Spicetify](https://img.shields.io/badge/built_on-Spicetify-3d9fd6?style=flat-square)](https://spicetify.app)
 [![No tracking](https://img.shields.io/badge/tracking-none-22c7a9?style=flat-square)](#-privacy)
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-9d8cff?style=flat-square)](src/js/00-config.js)
+[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-9d8cff?style=flat-square)](src/js/00-config.js)
 
 [Features](#-features) · [Customise](#-customise) · [Shortcuts](#-keyboard-shortcuts) · [Install](#-install) · [Restore](#-restore-and-updates) · [How it works](#-how-it-works) · [Development](#-development) · [Privacy](#-privacy)
 
@@ -50,6 +50,7 @@ The home screen is a search bar with the song that's playing underneath. Open a 
 <summary><b>The interface</b></summary>
 
 - **Frosted title bar**: back, forward and home on the left; **Original Spotify** and the **⚙ settings** on the right. Drag it to move the window. Windows' minimise, maximise and close buttons keep their own space
+- **Your space** (the grid button next to ⚙, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Y</kbd>): your stats, saved looks, recently played, playlist wallpapers and quick actions on one page
 - **Library sidebar** with Liked Songs, playlists, albums and artists, and filter chips. <kbd>Ctrl</kbd> <kbd>B</kbd> collapses it to a strip of covers
 - **Centred search**: results as you type, using Spotify's own search. Click the empty bar for your **recent searches**, the same list Spotify keeps on your other devices
 - **Pages** for search results, playlists, albums, artists and Liked Songs. Double-click a song to play it
@@ -63,7 +64,12 @@ The home screen is a search bar with the song that's playing underneath. Open a 
 - **Three positions**: a big card on the home screen (a slim bar on other pages), a slim bar at the top of every page, or a full-width bar along the bottom like Spotify's own
 - **12 styles for the big card**: Classic, Vinyl, Minimal, Cover, Ambient, Glass, **Just the record** (with a tonearm that swings on), **CD**, **Floating**, **Polaroid**, **Split** and **Neon**
 - Everything you'd expect: seek, shuffle, repeat, like, volume. Click the title or cover to open the album
-- Hide any button you don't use: shuffle and repeat, like, lyrics, queue, sound, song times or volume
+- Hide any button you don't use: shuffle and repeat, like, lyrics, queue, sound, mini player, full screen, song times or volume
+- **Full screen** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd>): the song big over a blurred cover, as a cover or a **spinning record**, with the current lyric lines and a clock. The buttons fade away when the mouse stops
+- **Mini player** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd>): a small window, bar or square, that stays on top of your other apps
+- **Song pop-up**: a small card in the corner of your choice when the song changes
+- **Devices** (Spotify Connect): move the music to your phone, speaker or TV; the player says where it's playing
+- **Ambient light**: a soft glow around the window in the colours of the cover, pulsing with the music
 
 </details>
 
@@ -75,10 +81,13 @@ The home screen is a search bar with the song that's playing underneath. Open a 
 - The line being sung glows while the others fade and blur; each **word lights up** as it's sung
 - Breathing dots during instrumental breaks, click any line to jump there
 - Always starts at the top, says so when lyrics **aren't synced** to the song, and when there are **none**
+- **Translate** lines into your language, or **sing from memory** (lines stay hidden until they're sung)
+- Right-click a line to copy it, or turn it into a **picture to share**
 
 **Queue** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Q</kbd>)
 - A glass panel slides in from the right: Now playing, Next in queue and Next from the playlist or album
 - Click a song to jump to it, remove one with its ✕, or clear the queue
+- **Drag songs** to change the order, and **save the queue** as a playlist
 
 </details>
 
@@ -109,7 +118,35 @@ Each one on or off in Settings → Home screen.
 - **Up next**: the next song, in a panel beside the player
 - **More by the artist**: five popular songs by whoever's playing
 - **Visualiser** under the big card: Bars, Mirror, Dots or Wave. It follows the music when Spotify has beat data for the song
+- **Your stats**: minutes listened, plays, top artist and top songs this week, month, year or all time, with a full **Stats** page behind *See all*
+- **Recently played**: the albums, playlists and artists you played lately, in a row along the bottom. Remove any with its ✕
 - Hide the **search bar** on the home screen (<kbd>Ctrl</kbd> <kbd>K</kbd> still opens it)
+
+</details>
+
+<details>
+<summary><b>Right-click menus and playlist tools</b></summary>
+
+**Right-click** any song, album, playlist or artist, like in Spotify:
+- Songs: play, add to queue, **add to playlist** (or a new one), remove from your playlist, save to Liked Songs, go to the artist or album, copy the link
+- Albums, playlists and artists: play, open, save or follow, copy the link
+
+**Tools** button on playlist pages:
+- **Remove duplicates** from your own playlists (it asks first, and keeps the first copy)
+- **Make a sorted copy** by title, artist, album, date added or length, or shuffled
+- **Merge** two playlists into a new one, without songs twice
+- **Wallpaper per playlist**: your own picture behind Kustomify while you view or play that playlist
+
+</details>
+
+<details>
+<summary><b>Your listening</b></summary>
+
+Kustomify counts what you play (on your PC only) and turns it into:
+- **Stats**: minutes, plays, top songs and artists, streaks, a **heatmap** of the days and hours you listen and a **calendar** of the days you listened
+- **Monthly recap**: your song and artist of the month, hours listened, longest streak, busiest day, new artists and your listening style
+- **Smart mixes**: On repeat, Your top 50, Forgotten favourites and New to you. Play one or save it as a playlist
+- **Tags and notes**: right-click a song to tag it ("gym", "chill"...) and add a note, then play everything with a tag
 
 </details>
 
@@ -144,6 +181,21 @@ Everything lives on one settings page behind the **⚙** in the title bar, laid 
 - **Now Playing**: position, style, card size, volume and which buttons show
 - **Home screen**: greeting, clock, search bar, Up next, More by the artist, visualiser and its look
 - **Lyrics**: text size, left or centred, white / accent / custom highlight, word by word, blur other lines
+- **Full screen and mini player**: cover or record, lyrics, clock, hide when idle, whole monitor or just the window; bar or square mini player
+- **Song pop-up**: on or off, always or only away from the big card, which corner, how long
+
+</details>
+
+<details>
+<summary><b>Your looks, menus, playlists and history</b></summary>
+
+- **Your looks**: save how everything looks right now under a name, and switch back in one click
+- **Right-click menus**: switch them off, or hide entries you don't use
+- **Playlists**: tools on or off, wallpapers on or off, when they show, darken and blur
+- **Listening history**: stop counting, or clear it. It never leaves your PC
+- **Backup**: save everything (settings, looks, history, tags) to a file or as text, and restore it later or on another PC
+- **General**: open on Home, Your space, your stats, Liked Songs or the page you were on last
+- **Compact mode** for small screens, and **ambient light** strength, size and pulse
 
 </details>
 
@@ -155,6 +207,7 @@ Every shortcut can be changed in Settings → Keyboard shortcuts: click one and 
 |---|---|
 | <kbd>Ctrl</kbd> <kbd>K</kbd> search · <kbd>Ctrl</kbd> <kbd>,</kbd> settings | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> Kustomify / Spotify view |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> lyrics · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Q</kbd> queue | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd> sound panel · <kbd>Ctrl</kbd> <kbd>B</kbd> library |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd> full screen · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd> mini player | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Y</kbd> your space |
 | <kbd>Space</kbd> play / pause | <kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd> previous / next song |
 | <kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd> back / forward 10 seconds | <kbd>Ctrl</kbd> <kbd>↑</kbd> <kbd>↓</kbd> volume · <kbd>Ctrl</kbd> <kbd>M</kbd> mute |
 | <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> back / forward · <kbd>Alt</kbd> <kbd>H</kbd> home | <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>B</kbd> like · <kbd>Ctrl</kbd> <kbd>S</kbd> shuffle · <kbd>Ctrl</kbd> <kbd>R</kbd> repeat |
@@ -247,19 +300,34 @@ src/
     ├── 20-utils.js         element builder, icons, formatting
     ├── 30-api.js           Spotify data: library, search, pages, lyrics
     ├── 35-player.js        playback: play, seek, volume, like, queue
+    ├── 36-devices.js       Spotify Connect: play on other devices
     ├── 40-router.js        page navigation with back and forward
     ├── 45-theme.js         applies colours, background, styles, fonts
     ├── 50-components.js    cards, shelves, track lists, headers
+    ├── 52-dialog.js        small pop-up questions (confirm, name, picture)
+    ├── 53-context-menu.js  right-click menus
     ├── 55-library.js       library sidebar
     ├── 60-nowplaying.js    the player
-    ├── 62-lyrics.js        lyrics beside the player
+    ├── 61-history.js       listening history and stats (kept on your PC)
+    ├── 62-lyric-card.js    lyric lines as pictures to share
+    ├── 62-lyrics.js        lyrics beside the player (translations, sing from memory)
+    ├── 63-popup.js         song pop-up when the song changes
     ├── 64-queue.js         queue panel
     ├── 65-search.js        search bar and recent searches
     ├── 66-sound.js         sound panel: equaliser, speed, loudness, sleep timer
-    ├── 67-home.js          home extras: greeting, clock, up next, visualiser
-    ├── 70-views.js         pages: search, playlist, album, artist, liked
+    ├── 67-home.js          home extras: greeting, clock, up next, stats, recently played, visualiser
+    ├── 70-views.js         pages: search, playlist, album, artist, liked, stats
+    ├── 71-insights.js      heatmap, calendar, streaks, monthly recap, smart mixes
+    ├── 71-tags.js          your tags and notes on songs
+    ├── 72-fullscreen.js    full screen mode
+    ├── 73-miniplayer.js    floating mini player
+    ├── 74-playlist-tools.js  playlist tools and wallpapers
     ├── 75-shell.js         window frame, title bar, player position
+    ├── 76-ambient.js       ambient light around the window
+    ├── 77-space.js         "Your space": stats, looks and more in one place
     ├── 78-colour-picker.js the colour wheel
+    ├── 79-backup.js        backup and restore
+    ├── 79-looks.js         saved looks
     ├── 80-settings-panel.js  the settings page
     ├── 85-shortcuts.js     keyboard shortcuts
     └── 90-main.js          start-up and Kustomify.debug()
@@ -283,6 +351,9 @@ docs/
 - [ ] Play / pause, next, previous, shuffle, repeat, like, volume and seeking all work
 - [ ] Lyrics follow the song word by word, and clicking a line jumps there
 - [ ] The queue and sound panels open, and their changes take effect
+- [ ] Right-clicking a song shows its menu; Add to playlist lists your playlists
+- [ ] Full screen (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd>) and the mini player (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd>) open and follow the song
+- [ ] The song pop-up appears on other pages when the song changes
 - [ ] Each player position and style looks right on the home screen and on other pages
 - [ ] <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> switches to Spotify's view and back
 - [ ] The window can be dragged by the title bar, and minimise / maximise / close still work
@@ -311,11 +382,16 @@ docs/
 - [x] Colours from the cover, gradients, pictures, roundness, fonts
 - [x] Synced lyrics, queue, sound panel
 - [x] Player positions and styles, home screen extras
-- [ ] Right-click menus: add to queue or playlist, go to artist or album
+- [x] Right-click menus: add to queue or playlist, go to artist or album
+- [x] Full-screen mode and a mini player
+- [x] Listening stats, recently played, song pop-up
+- [x] Playlist tools and wallpapers per playlist
+- [x] Saved looks
+- [x] Backup and restore, start page, compact mode
+- [x] Monthly recap, heatmap, smart mixes, tags and notes
+- [x] Spotify Connect device picker, ambient light
+- [x] Lyrics translation, sing from memory, lyric pictures
 - [ ] Podcasts and audiobooks pages
-- [ ] Spotify Connect device picker
-- [ ] Full-screen mode and a mini player
-- [ ] Saved looks, and import / export of settings
 
 <br>
 
@@ -323,8 +399,10 @@ docs/
 
 Kustomify collects **nothing** and has no server of its own.
 
-- Your settings stay on your computer, inside Spotify's own storage
+- Your settings and listening history stay on your computer, inside Spotify's own storage
 - Music data, lyrics and recent searches come from Spotify's own services, the same way Spotify's interface gets them. Recent searches are saved to your Spotify account, just as Spotify does
+- Your listening history, tags and notes are counted and kept on your PC only
+- **Lyrics translation** (off by default) sends only the lyrics to Google Translate when Spotify has no translation of its own
 - The installer only goes online to install Spicetify, and only if you say yes
 
 <br>

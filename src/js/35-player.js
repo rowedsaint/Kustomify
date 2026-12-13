@@ -145,6 +145,26 @@ const Player = (() => {
     skipTo: (item) => playerApi().skipToNext({ uri: item.uri, uid: item.uid }),
     removeFromQueue: (items) => playerApi().removeFromQueue(items.map((x) => ({ uri: x.uri, uid: x.uid }))),
     clearQueue: () => playerApi().clearQueue(),
+    /** Adds songs to the end of "Next in queue". */
+    /** Moves queue entries before/after another: target = { before: item } or { after: item }. */
+    reorderQueue(items, target) {
+      const ref = (x) => ({ uri: x.uri, uid: x.uid || null });
+      const where = target.before ? { before: ref(target.before) } : { after: ref(target.after) };
+      return playerApi().reorderQueue(items.map(ref), where);
+    },
+
+    /**
+     * Plays a list of songs: the first one now, the rest added to the queue
+     * (Spotify can't play a loose list as one "playlist").
+     */
+    async playList(uris) {
+      const list = uris.filter(Boolean).slice(0, 100);
+      if (!list.length) return;
+      await sp().playUri(list[0]);
+      if (list.length > 1) await playerApi().addToQueue(list.slice(1).map((uri) => ({ uri })));
+    },
+
+    addToQueue: (uris) => playerApi().addToQueue(uris.map((uri) => ({ uri }))),
 
     on: (event, fn) => sp().addEventListener(event, fn),
     off: (event, fn) => safe(() => sp().removeEventListener(event, fn)),

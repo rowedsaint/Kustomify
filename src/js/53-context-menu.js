@@ -1,0 +1,242 @@
+/* ==========================================================================
+ * 53-context-menu.js
+ * --------------------------------------------------------------------------
+ * Right-click menus, like Spotify's, on songs, albums, playlists and
+ * artists everywhere in Kustomify.
+ *
+ * Anything can get a menu: ContextMenu.bind(element, item, extra) stores
+ * the item on the element, and one listener on the whole app opens the
+ * right menu. `item` is a song or an entity ({ type, uri, name, ... }),
+ * `extra` can be { playlistUri } for "Remove from this playlist".
+ *
+ * ContextMenu.open(entries, x, y) shows any list of entries:
+ *   { label, icon?, run }               a normal entry
+ *   { label, icon?, submenu: () => [] } opens a list beside it (may be async)
+ *   "-"                                 a divider
+ *
+ * Settings > Right-click menus switches them off, or hides entries.
+ * ========================================================================== */
+
+const ContextMenu = (() => {
+  const items = new WeakMap(); // element -> { item, extra }
+  let menu = null;
+  let sub = null;
+
+  const on = (key) => Settings.get(`menus.items.${key}`) !== false;
+  const link = (uri) => {
+    const [, type, id] = (uri || "").split(":");
+    return type && id ? `https://open.spotify.com/${type}/${id}` : uri;
+  };
+
+  async function safely(fn, failure, success) {
+    try {
+      await fn();
+      if (success) States.toast(success);
+    } catch (err) {
+      warn(failure, err);
+      States.toast(`${failure}. Try again in a moment.`);
+    }
+  }
+
+  /* ---- What's in the menu ----------------------------------------------------- */
+
+  /** "Add to playlist" list: a new playlist, then your own playlists. */
+  async function playlistEntries(uris, name) {
+    const mine = await Api.myPlaylists();
+    return [
+      {
+        label: "New playlist",
+        icon: "plus",
+        run: async () => {
+          const title = await Dialog.prompt({ title: "New playlist", value: name || "My playlist", ok: "Create" });
+          if (!title) return;
+          safely(async () => Api.addToPlaylist(await Api.createPlaylist(title), uris), "Couldn't create the playlist", `Added to ${title}`);
+        },
+      },
+      "-",
+      ...mine.map((p) => ({ label: p.name, run: () => safely(() => Api.addToPlaylist(p.uri, uris), `Couldn't add to ${p.name}`, `Added to ${p.name}`) })),
+    ];
+  }
+
+  function trackEntries(t, extra) {
+    const artist = (t.artists || []).find((a) => a.uri);
+    const entries = [
+      { label: "Play", icon: "play", run: () => Player.playTrack(t.uri) },
+      on("queue") ? { label: "Add to queue", icon: "queue", run: () => safely(() => Player.addToQueue([t.uri]), "Couldn't add to the queue", "Added to queue") } : null,
+      on("playlist") ? { label: "Add to playlist", icon: "plus", submenu: () => playlistEntries([t.uri], t.name) } : null,
+      extra && extra.recent ? { label: "Remove from recently played", icon: "close", run: () => Api.hideRecent(t.uri) } : null,
+      on("tags") && t.uri && t.uri.startsWith("spotify:track:") ? { label: Tags.has(t.uri) ? "Edit tags and note\u2026" : "Tags and note\u2026", icon: "tag", run: () => Tags.edit(t) } : null,
+      extra && extra.playlistUri && t.uid
+        ? {
+            label: "Remove from this playlist",
+            icon: "close",
+            run: () =>
+              safely(async () => {
+                await Api.removeFromPlaylist(extra.playlistUri, [t]);
+                if (extra.onRemoved) extra.onRemoved();
+              }, "Couldn't remove the song", "Removed from the playlist"),
+          }
+        : null,
+      on("like") ? { label: "Save to Liked Songs", icon: "heart", likeUri: t.uri } : null,
+      on("goTo") ? "-" : null,
+      on("goTo") && artist ? { label: "Go to artist", icon: "user", run: () => openEntity(artist.uri) } : null,
+      on("goTo") && t.album && t.album.uri ? { label: "Go to album", icon: "disc", run: () => openEntity(t.album.uri) } : null,
+      on("copy") ? "-" : null,
+      on("copy") ? { label: "Copy song link", icon: "link", run: () => safely(() => Api.copy(link(t.uri)), "Couldn't copy the link", "Link copied") } : null,
+    ];
+    return entries;
+  }
+
+  function entityEntries(e, extra) {
+    const canSave = e.type === "album" || e.type === "playlist" || e.type === "artist";
+    return [
+      { label: "Play", icon: "play", run: () => playEntity(e) },
+      extra && extra.recent ? { label: "Remove from recently played", icon: "close", run: () => Api.hideRecent(e.uri) } : null,
+      { label: "Open", icon: "forward", run: () => openEntity(e.uri) },
+      on("like") && canSave ? { label: e.type === "artist" ? "Follow" : "Save to Your Library", icon: "heart", likeUri: e.uri, entity: e.type } : null,
+      on("copy") ? "-" : null,
+      on("copy") && e.type !== "liked" ? { label: "Copy link", icon: "link", run: () => safely(() => Api.copy(link(e.uri)), "Couldn't copy the link", "Link copied") } : null,
+    ];
+  }
+
+  /**
+   * "Save to Liked Songs" turns into "Remove from Liked Songs" once
+   * Spotify says it's saved (it asks while the menu is open).
+   */
+  function likeEntry(entry) {
+    const button = row({ label: entry.label, icon: entry.icon });
+    let saved = false;
+    const labels = {
+      track: ["Save to Liked Songs", "Remove from Liked Songs"],
+      artist: ["Follow", "Unfollow"],
+      other: ["Save to Your Library", "Remove from Your Library"],
+    }[entry.entity === "artist" ? "artist" : entry.entity ? "other" : "track"];
+    Api.inLibrary([entry.likeUri])
+      .then(([found]) => {
+        saved = !!found;
+        button.querySelector(".kfy-menu__label").textContent = labels[saved ? 1 : 0];
+        button.classList.toggle("is-on", saved);
+      })
+      .catch(() => {});
+    button.addEventListener("click", () => {
+      close();
+      safely(() => Api.setInLibrary([entry.likeUri], !saved), "Couldn't change Your Library", saved ? "Removed" : "Saved");
+    });
+    return button;
+  }
+
+  /* ---- Drawing ------------------------------------------------------------------ */
+
+  function row(entry) {
+    return h(
+      "button",
+      { type: "button", class: "kfy-menu__item" + (entry.active ? " is-on" : ""), role: "menuitem", "aria-checked": entry.active ? "true" : null },
+      entry.icon ? icon(entry.icon) : h("span", { class: "kfy-menu__space" }),
+      h("span", { class: "kfy-menu__label" }, entry.label),
+      entry.hint ? h("span", { class: "kfy-menu__hint" }, entry.hint) : null,
+      entry.submenu ? icon("forward", "kfy-menu__more") : null
+    );
+  }
+
+  function build(entries, isSub) {
+    const box = h("div", { class: "kfy-menu" + (isSub ? " kfy-menu--sub" : ""), role: "menu" });
+    const clean = entries.filter(Boolean).filter((e, i, all) => e !== "-" || (i > 0 && all[i - 1] !== "-" && i < all.length - 1));
+    for (const entry of clean) {
+      if (entry === "-") {
+        box.append(h("div", { class: "kfy-menu__line" }));
+        continue;
+      }
+      if (entry.likeUri) {
+        box.append(likeEntry(entry));
+        continue;
+      }
+      const button = row(entry);
+      if (entry.submenu) {
+        const openSub = async () => {
+          closeSub();
+          const list = await Promise.resolve(entry.submenu()).catch((err) => {
+            warn("Menu list failed", err);
+            return [{ label: "Couldn't load this list" }];
+          });
+          if (!menu || !button.isConnected) return;
+          const r = button.getBoundingClientRect();
+          sub = place(build(list, true), r.right - 4, r.top - 6, r.left + 4);
+        };
+        button.addEventListener("mouseenter", openSub);
+        button.addEventListener("click", openSub);
+      } else {
+        button.addEventListener("mouseenter", () => sub && !sub.contains(button) && isSub === false && closeSub());
+        button.addEventListener("click", () => {
+          close();
+          if (entry.run) entry.run();
+        });
+      }
+      box.append(button);
+    }
+    return box;
+  }
+
+  /** Puts a menu at x/y, flipping it to stay inside the window. */
+  function place(box, x, y, flipX) {
+    const app = document.getElementById("kfy-app") || document.body;
+    app.append(box);
+    const w = box.offsetWidth;
+    const hgt = box.offsetHeight;
+    let left = x;
+    if (left + w > window.innerWidth - 8) left = (flipX != null ? flipX : x) - w;
+    const top = Math.max(8, Math.min(y, window.innerHeight - hgt - 8));
+    box.style.left = `${Math.max(8, left)}px`;
+    box.style.top = `${top}px`;
+    return box;
+  }
+
+  function closeSub() {
+    if (sub) sub.remove();
+    sub = null;
+  }
+
+  function close() {
+    closeSub();
+    if (menu) menu.remove();
+    menu = null;
+  }
+
+  function open(entries, x, y) {
+    close();
+    menu = place(build(entries, false), x, y);
+    const first = menu.querySelector(".kfy-menu__item");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  /* ---- Listening ------------------------------------------------------------------ */
+
+  function onContextMenu(e) {
+    const app = document.getElementById("kfy-app");
+    if (!app || !app.contains(e.target)) return;
+    if (e.target.closest("input, textarea")) return; // keep copy / paste in text boxes
+    let el = e.target;
+    while (el && el !== app && !items.has(el)) el = el.parentElement;
+    if (!el || el === app || Settings.get("menus.enabled") === false) return;
+    e.preventDefault();
+    const { item, extra } = items.get(el);
+    const entries = item.type === "track" || item.type === "episode" || /^spotify:(track|episode):/.test(item.uri) ? trackEntries(item, extra) : entityEntries(item, extra);
+    open(entries, e.clientX, e.clientY);
+  }
+
+  document.addEventListener("contextmenu", onContextMenu);
+  document.addEventListener("pointerdown", (e) => {
+    if (menu && !menu.contains(e.target) && !(sub && sub.contains(e.target))) close();
+  });
+  window.addEventListener("blur", close);
+  window.addEventListener("resize", close);
+
+  return {
+    bind(el, item, extra) {
+      if (el && item && item.uri) items.set(el, { item, extra: extra || null });
+      return el;
+    },
+    open,
+    close: () => (menu ? (close(), true) : false),
+    isOpen: () => !!menu,
+  };
+})();

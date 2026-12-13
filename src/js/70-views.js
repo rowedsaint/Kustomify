@@ -94,7 +94,8 @@ const PAGES = {
   /* ---- Playlist ---------------------------------------------------------- */
   async playlist(route) {
     const p = await Api.playlist(route.id);
-    const list = TrackList(p.tracks, { contextUri: p.entity.uri });
+    // Your own playlists get "Remove from this playlist" in the right-click menu.
+    const list = TrackList(p.tracks, { contextUri: p.entity.uri, editablePlaylist: p.canEdit ? p.entity.uri : null });
     return h(
       "div",
       { class: "kfy-page" },
@@ -104,6 +105,7 @@ const PAGES = {
         description: p.description,
         meta: [p.owner, `${formatNumber(p.total)} songs`],
         playContext: p.entity.uri,
+        actions: [PlaylistTools.button(p, () => Views.reload())].filter(Boolean),
       }),
       p.tracks.length ? list : States.empty("This playlist is empty"),
       LoadMore(list, p)
@@ -179,6 +181,89 @@ const PAGES = {
       page.tracks.length ? list : States.empty("Songs you like will appear here", "Save songs by tapping the heart."),
       LoadMore(list, page)
     );
+  },
+
+  /* ---- Your listening stats ---------------------------------------------- */
+  // Counted by Kustomify itself (61-history.js), so it starts from the day
+  // you installed it. Period chips: this week / month / year / all time.
+  async stats(route, onDispose) {
+    const page = h("div", { class: "kfy-page kfy-page--stats" });
+    const render = () => {
+      const period = Settings.get("home.statsPeriod");
+      const st = History.stats(period);
+      const chips = h(
+        "div",
+        { class: "kfy-chips" },
+        Object.entries(History.PERIOD_LABELS).map(([value, label]) =>
+          h(
+            "button",
+            { type: "button", class: "kfy-chip" + (value === period ? " is-active" : ""), onClick: () => Settings.set("home.statsPeriod", value) },
+            label
+          )
+        )
+      );
+      const since = st.since ? new Date(st.since).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
+      const header = h(
+        "header",
+        { class: "kfy-stats__header" },
+        h("div", { class: "kfy-page-header__label" }, "Your listening"),
+        h("h1", { class: "kfy-page-header__title" }, "Stats"),
+        h("p", { class: "kfy-page-header__description" }, since ? `Counted by Kustomify since ${since}.` : "Kustomify counts the songs you play from now on."),
+        chips,
+        h(
+          "div",
+          { class: "kfy-page-header__actions" },
+          h("button", { type: "button", class: "kfy-pill-btn kfy-tools-btn", onClick: () => Router.go({ name: "recap" }) }, icon("sparkle"), "Monthly recap")
+        )
+      );
+      if (!st.plays) {
+        setChildren(page, header, States.empty("Nothing counted for this period yet", "A song counts once you've listened for 30 seconds."));
+        return;
+      }
+      const tiles = h(
+        "div",
+        { class: "kfy-stats__tiles" },
+        [
+          [formatNumber(st.minutes), "minutes listened"],
+          [formatNumber(st.plays), "plays"],
+          [formatNumber(st.songs.length), "different songs"],
+          [formatNumber(st.artists.length), "different artists"],
+        ].map(([n, label]) => h("div", { class: "kfy-stats__tile" }, h("strong", {}, n), h("span", {}, label)))
+      );
+      // The plays in this period, for the heatmap; all plays for the calendar and streaks.
+      const all = History.all();
+      const from = period === "all" ? 0 : Date.now() - { week: 7, month: 30, year: 365 }[period] * 86400000;
+      const streak = Insights.streaks(all);
+      const style = Insights.personality(all.filter((p) => p.t >= from));
+      const extras = [
+        h(
+          "div",
+          { class: "kfy-stats__tiles" },
+          [
+            [String(streak.current), streak.current === 1 ? "day streak now" : "days in a row now"],
+            [String(streak.longest), "longest streak (days)"],
+            style ? [style[0], style[1]] : null,
+          ]
+            .filter(Boolean)
+            .map(([n, label]) => h("div", { class: "kfy-stats__tile" }, h("strong", {}, n), h("span", {}, label)))
+        ),
+        h("section", { class: "kfy-shelf" }, h("h2", { class: "kfy-shelf__title" }, "When you listen"), Insights.heatmap(all.filter((p) => p.t >= from))),
+        h("section", { class: "kfy-shelf" }, h("h2", { class: "kfy-shelf__title" }, "Days you listened"), Insights.calendar(all)),
+      ];
+      const topArtists = st.artists.slice(0, 10).map((a) => ({ ...a, subtitle: `${a.plays} ${a.plays === 1 ? "play" : "plays"}` }));
+      setChildren(
+        page,
+        header,
+        tiles,
+        h("section", { class: "kfy-shelf" }, h("h2", { class: "kfy-shelf__title" }, "Top songs"), TrackList(st.songs.slice(0, 20).map((x) => ({ ...x, durationText: `${x.plays} ${x.plays === 1 ? "play" : "plays"}` })), { showAlbum: false })),
+        Shelf("Top artists", topArtists, (a) => (a.uri ? Card(a) : null)),
+        ...extras
+      );
+    };
+    render();
+    const off = Settings.onChange((path) => path === "home.statsPeriod" && render());
+    onDispose(() => typeof off === "function" && off());
+    return page;
   },
 };
 

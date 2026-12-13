@@ -94,7 +94,7 @@ const Library = (() => {
 
     const art = Artwork(item.image, item.type);
 
-    return h(
+    const el = h(
       "div",
       {
         class: "kfy-lib-item",
@@ -114,6 +114,7 @@ const Library = (() => {
       art,
       h("div", { class: "kfy-lib-item__text" }, h("span", { class: "kfy-lib-item__name" }, item.name), h("span", { class: "kfy-lib-item__sub" }, item.subtitle))
     );
+    return ContextMenu.bind(el, item);
   }
 
   function render() {
@@ -170,6 +171,8 @@ const Library = (() => {
 
     data: () => (data ? Promise.resolve(data) : load()),
     likedUri: () => likedUri,
+    /** Loads Your Library again (e.g. after Kustomify made a playlist). */
+    refresh: () => load(true),
     toggleCollapsed: () => Settings.set("library.collapsed", !Settings.get("library.collapsed")),
   };
 })();

@@ -74,6 +74,9 @@ const NP_PARTS = {
   queue: "kfy-np-no-queue",
   sound: "kfy-np-no-sound",
   times: "kfy-np-no-times",
+  fullscreen: "kfy-np-no-fullscreen",
+  miniPlayer: "kfy-np-no-mini",
+  devices: "kfy-np-no-devices",
 };
 
 const LYRICS_SIZES = { small: 0.8, medium: 1, large: 1.25 };
@@ -111,12 +114,22 @@ const Theme = (() => {
     set("--kfy-bg-blur", `${clamp(Number(a.imageBlur) || 0, 0, 40)}px`);
     set("--kfy-art-sat", String(clamp(Number(a.artworkSaturation) || 1, 0.5, 3)));
 
+    // A playlist's own wallpaper (74-playlist-tools.js) wins over the background.
+    if (wallpaper) {
+      const p = Settings.get("playlists");
+      app.dataset.bg = "image";
+      set("--kfy-bg-image", `url(${JSON.stringify(wallpaper)})`);
+      set("--kfy-bg-dim", String(clamp(Number(p.wallpaperDim) || 0, 0, 1)));
+      set("--kfy-bg-blur", `${clamp(Number(p.wallpaperBlur) || 0, 0, 40)}px`);
+    }
+
     // Panel transparency: the library, card, search bar and menus.
     const solid = clamp(Number(a.panelOpacity), 0, 0.95);
     const tint = hexToRgb(a.panelTint || "#101014");
     set("--kfy-surface", `rgba(${tint}, ${solid})`);
     set("--kfy-surface-strong", `rgba(${tint}, ${clamp(solid + 0.28, 0, 0.97)})`);
     app.classList.toggle("kfy-no-motion", a.animations === false);
+    app.classList.toggle("kfy-compact", !!a.compact); // smaller library, tighter lists
     app.dataset.titlebar = ["glass", "clear", "dark"].includes(a.titlebar) ? a.titlebar : "glass";
 
     // Now Playing card
@@ -141,6 +154,7 @@ const Theme = (() => {
     app.dataset.lyAlign = ly.align === "center" ? "center" : "left";
     app.classList.toggle("kfy-ly-lines", ly.karaoke === false);
     app.classList.toggle("kfy-ly-noblur", ly.blur === false);
+    app.classList.toggle("kfy-ly-singalong", !!ly.singAlong); // lines hidden until they're sung
   }
 
   /* ---- Colours from album art ---------------------------------------------- */
@@ -279,5 +293,13 @@ const Theme = (() => {
     img.src = url;
   }
 
-  return { apply, applyLook, fileToDataUrl, setArtwork, artColour, trackChanged };
+  /** Shows a playlist's wallpaper instead of the background (null = none). */
+  let wallpaper = null;
+  function setWallpaper(url) {
+    if ((url || null) === wallpaper) return;
+    wallpaper = url || null;
+    apply(document.getElementById("kfy-app"));
+  }
+
+  return { apply, applyLook, fileToDataUrl, setArtwork, artColour, trackChanged, setWallpaper };
 })();

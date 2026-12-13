@@ -17,6 +17,7 @@
  *   |   |       +-- side panel: up next, more by...   (67-home.js)
  *   |   |       +-- Now Playing card                  (60-nowplaying.js)
  *   |   |       +-- lyrics panel, home screen only    (62-lyrics.js)
+ *   |   |   +-- recently played row, home only        (67-home.js)
  *   |   +-- .kfy-view           the current page      (70-views.js)
  *   +-- .kfy-dock               bottom bar position for the player
  *
@@ -36,8 +37,8 @@
  * ========================================================================== */
 
 const Shell = (() => {
-  let app, returnButton, backButton, forwardButton, settingsButton;
-  let stage, row, sideSlot, nowPlayingSlot, lyricsSlot, dock;
+  let app, returnButton, backButton, forwardButton, settingsButton, spaceButton;
+  let stage, row, sideSlot, nowPlayingSlot, lyricsSlot, recentSlot, dock;
 
   function build() {
     const library = h("aside", { class: "kfy-library", "aria-label": "Your Library" });
@@ -66,6 +67,8 @@ const Shell = (() => {
           icon("spotify"),
           "Original Spotify"
         ),
+        // "Your space": stats, saved looks, recently played... (77-space.js)
+        (spaceButton = iconButton("space", "Your space: stats, looks and more", () => Space.toggle(), "kfy-titlebar__space")),
         (settingsButton = iconButton("gear", "Kustomify settings", () => SettingsPanel.toggle(), "kfy-titlebar__settings"))
       )
     );
@@ -76,7 +79,8 @@ const Shell = (() => {
     nowPlayingSlot = h("div", { class: "kfy-np-slot" });
     lyricsSlot = h("div", { class: "kfy-ly-slot" });
     row = h("div", { class: "kfy-np-row" }, sideSlot, nowPlayingSlot, lyricsSlot);
-    stage = h("div", { class: "kfy-stage" }, greetingSlot, searchSlot, row);
+    recentSlot = h("div", { class: "kfy-recent-slot" });
+    stage = h("div", { class: "kfy-stage" }, greetingSlot, searchSlot, row, recentSlot);
     const view = h("div", { class: "kfy-view", tabindex: "-1" });
     const main = h("main", { class: "kfy-main" }, stage, view);
     dock = h("div", { class: "kfy-dock" });
@@ -100,10 +104,17 @@ const Shell = (() => {
     Search.mount(searchSlot);
     NowPlaying.mount(nowPlayingSlot);
     Lyrics.mount(lyricsSlot);
-    Home.mount({ greeting: greetingSlot, side: sideSlot });
+    Home.mount({ greeting: greetingSlot, side: sideSlot, recent: recentSlot });
     Queue.mount(app);
     Sound.mount(app);
     Views.mount(view);
+    History.start();
+    Devices.start();
+    Popup.mount();
+    FullScreen.mount();
+    MiniPlayer.mount();
+    Ambient.mount(app);
+    PlaylistTools.mount();
   }
 
   function onRoute(route) {
@@ -112,6 +123,7 @@ const Shell = (() => {
     app.classList.toggle("is-home", route.name === "home");
     placePlayer();
     settingsButton.classList.toggle("is-on", route.name === "settings");
+    spaceButton.classList.toggle("is-on", route.name === "space");
   }
 
   function applySettings(path) {
@@ -122,10 +134,13 @@ const Shell = (() => {
       app.hidden = !on;
       returnButton.hidden = on;
     }
+    if (all || path === "appearance.spaceButton") {
+      spaceButton.hidden = Settings.get("appearance.spaceButton") === false;
+    }
     if (all || path === "library.collapsed") {
       app.classList.toggle("is-library-collapsed", !!Settings.get("library.collapsed"));
     }
-    if (all || path.startsWith("appearance.") || path.startsWith("lyrics.") || path.startsWith("nowPlaying.") || path.startsWith("home.")) {
+    if (all || path.startsWith("appearance.") || path.startsWith("lyrics.") || path.startsWith("nowPlaying.") || path.startsWith("home.") || path.startsWith("playlists.wallpaper") || path.startsWith("general.")) {
       Theme.apply(app);
       placePlayer();
     }
@@ -151,6 +166,36 @@ const Shell = (() => {
     }
   }
 
+  /* ---- Start-up page (Settings > General) ------------------------------------ */
+
+  const LAST_PAGE_KEY = "kustomify:lastPage:v1";
+  const REMEMBERED = ["home", "playlist", "album", "artist", "liked", "stats", "space", "tags", "recap", "mix"];
+
+  function rememberPage(route) {
+    if (!REMEMBERED.includes(route.name)) return;
+    try {
+      localStorage.setItem(LAST_PAGE_KEY, JSON.stringify({ name: route.name, id: route.id || undefined }));
+    } catch (_) {
+      /* not important */
+    }
+  }
+
+  function openStartPage() {
+    const start = Settings.get("general.startPage") || "home";
+    let route = null;
+    if (start === "last") {
+      try {
+        route = JSON.parse(localStorage.getItem(LAST_PAGE_KEY) || "null");
+      } catch (_) {
+        route = null;
+      }
+      if (!route || !REMEMBERED.includes(route.name)) route = null;
+    } else if (start !== "home") {
+      route = { name: start };
+    }
+    if (route && route.name !== "home") Router.replace(route);
+  }
+
   function setEnabled(on) {
     Settings.set("enabled", !!on);
   }
@@ -162,6 +207,8 @@ const Shell = (() => {
       onRoute(Router.current());
       Settings.onChange(applySettings);
       Router.onChange(onRoute);
+      Router.onChange(rememberPage);
+      openStartPage();
     },
 
     setEnabled,

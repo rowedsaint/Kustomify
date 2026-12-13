@@ -15,8 +15,14 @@
  *   - The current line glides to the middle; the panel fades out at the
  *     top and bottom edges.
  *
- * Click a line to jump to it. Scroll freely; following resumes after a few
- * seconds.
+ * Click a line to jump to it. Right-click a line to copy it, or to make a
+ * picture of it to share (62-lyric-card.js). Scroll freely; following
+ * resumes after a few seconds.
+ *
+ * Extras (Settings > Lyrics):
+ *   Translate       a translation under each line (Spotify's own when it
+ *                   has one, otherwise Google Translate)
+ *   Sing from memory  lines stay hidden until they're sung
  *
  * Lyrics always start at the top. The current line stays about a third of
  * the way down; the lyrics only start moving once the singing gets there.
@@ -122,7 +128,8 @@ const Lyrics = (() => {
         { class: "kfy-ly__line", onclick: synced ? () => Player.seek(line.time) : null },
         ...(words.length ? words.map((w) => w.el) : [line.text])
       );
-      lines.push({ time: line.time, end, el, words: words.filter((w) => !w.space) });
+      el.addEventListener("contextmenu", (e) => lineMenu(e, line));
+      lines.push({ time: line.time, end, el, text: line.text, alts: line.alts || {}, words: words.filter((w) => !w.space) });
     });
 
     setChildren(
@@ -142,6 +149,49 @@ const Lyrics = (() => {
     active = -2; // force the first update to place everything
     toTop();
     update(true);
+    if (Settings.get("lyrics.translate")) translate(loadToken);
+  }
+
+  /** Right-click a line: copy it, make a picture of it, or jump to it. */
+  function lineMenu(e, line) {
+    e.preventDefault();
+    e.stopPropagation();
+    const t = Player.track();
+    ContextMenu.open(
+      [
+        synced ? { label: "Play from this line", icon: "play", run: () => Player.seek(line.time) } : null,
+        { label: "Copy as picture", icon: "image", run: () => LyricCard.copy(line.text, t) },
+        { label: "Save as picture", icon: "download", run: () => LyricCard.save(line.text, t) },
+        { label: "Copy text", icon: "link", run: () => Api.copy(line.text).then(() => States.toast("Lyric copied")) },
+      ],
+      e.clientX,
+      e.clientY
+    );
+  }
+
+  /** Adds a translation under each line. */
+  async function translate(token) {
+    const to = (Settings.get("lyrics.translateTo") || "en").toLowerCase();
+    const textLines = lines.filter((l) => !l.gap && l.text);
+    if (!textLines.length) return;
+    let result;
+    // Spotify's own translation, when it has one in that language.
+    if (textLines.every((l) => l.alts[to])) result = textLines.map((l) => l.alts[to]);
+    else {
+      try {
+        result = await Api.translate(textLines.map((l) => l.text), to);
+      } catch (err) {
+        warn("Lyrics translation failed", err);
+        if (token === loadToken) States.toast("Couldn't translate these lyrics right now.");
+        return;
+      }
+    }
+    if (token !== loadToken) return; // the song changed meanwhile
+    textLines.forEach((l, i) => {
+      const text = result[i];
+      if (!text || text.toLowerCase() === l.text.toLowerCase()) return;
+      l.el.append(h("span", { class: "kfy-ly__translation" }, text));
+    });
   }
 
   async function load() {
@@ -240,7 +290,11 @@ const Lyrics = (() => {
         if (isVisible()) load();
       });
       Settings.onChange((path) => {
-        if (path === "*" || path === "lyrics.open" || path === "enabled") refresh();
+        if (path === "lyrics.translate" || path === "lyrics.translateTo") {
+          trackUri = null; // load again, with or without the translation
+          lines = [];
+        }
+        if (path === "*" || path === "lyrics.open" || path === "enabled" || path === "lyrics.translate" || path === "lyrics.translateTo") refresh();
       });
       Router.onChange(() => setTimeout(refresh, 0));
       refresh();
