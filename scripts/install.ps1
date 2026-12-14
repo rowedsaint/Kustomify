@@ -7,22 +7,37 @@
     2. Checks Spicetify is installed (offers to install it if not).
     3. Builds the theme and copies it into Spicetify's Themes folder.
     4. Tells Spicetify to use it and applies it to Spotify.
+    5. Optionally keeps Kustomify on after Spotify updates (keeper.ps1).
 
     Safe to run again at any time, e.g. after editing the code or after
     Spotify has updated itself.
 
     Run by double-clicking install.bat, or:
         powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+
+    Options (Kustomify-Setup.exe uses these):
+        -Yes                Don't ask: install Spicetify if it's missing.
+        -AutoReapply on|off Keep Kustomify after Spotify updates, or not.
+                            Left out: asks (or, with -Yes, keeps what you had).
+        -Wait               After an error, wait for Enter before closing; after
+                            success, close by itself after a few seconds.
 #>
+param(
+    [switch]$Yes,
+    [ValidateSet("", "on", "off")][string]$AutoReapply = "",
+    [switch]$Wait
+)
 
 $ErrorActionPreference = "Stop"
 $ThemeName = "Kustomify"
 
 function Write-Step($message) { Write-Host ""; Write-Host "==> $message" -ForegroundColor Cyan }
 function Write-Ok($message) { Write-Host "    $message" -ForegroundColor Green }
+function Wait-ForEnter { if ($Wait) { Write-Host ""; Read-Host "Press Enter to close" | Out-Null } }
 function Stop-WithError($message) {
     Write-Host ""
     Write-Host "[!] $message" -ForegroundColor Red
+    Wait-ForEnter
     exit 1
 }
 
@@ -75,7 +90,7 @@ if ((Test-Path $spicetifyBin) -and ($env:Path -notlike "*$spicetifyBin*")) { $en
 if (-not (Get-Command spicetify -ErrorAction SilentlyContinue)) {
     Write-Host "    Spicetify is not installed. Kustomify runs on top of it."
     Write-Host "    It will be installed with the official command from https://spicetify.app"
-    $answer = Read-Host "    Install Spicetify now? (Y/N)"
+    $answer = if ($Yes) { "Y" } else { Read-Host "    Install Spicetify now? (Y/N)" }
     if ($answer -notmatch "^[Yy]") { Stop-WithError "Spicetify is required. Install it from https://spicetify.app and run this again." }
 
     Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1" | Invoke-Expression
@@ -150,9 +165,43 @@ if ($LASTEXITCODE -ne 0) {
     }
 }
 
+# ---------------------------------------------------------------------------
+# 5. Keep Kustomify on after Spotify updates (a small scheduled task).
+# ---------------------------------------------------------------------------
+Write-Step "Keeping Kustomify after Spotify updates"
+. (Join-Path $PSScriptRoot "keeper.ps1")
+$keeperWasOn = Test-KustomifyKeeper
+if (-not $AutoReapply) {
+    if ($Yes) {
+        $AutoReapply = if ($keeperWasOn) { "on" } else { "off" }
+    } else {
+        Write-Host "    Spotify updates itself every few weeks, which removes Kustomify."
+        Write-Host "    Kustomify can put itself back automatically (Spotify then restarts once)."
+        $answer = Read-Host "    Put Kustomify back automatically after Spotify updates? (Y/N, Enter = Y)"
+        $AutoReapply = if ($answer -match "^[Nn]") { "off" } else { "on" }
+    }
+}
+try {
+    if ($AutoReapply -eq "on") {
+        Enable-KustomifyKeeper
+        Write-Ok "On: Kustomify comes back by itself after Spotify updates."
+    } else {
+        Disable-KustomifyKeeper
+        Write-Ok "Off: after a Spotify update, run install.bat again."
+    }
+} catch {
+    Write-Host "    Couldn't set this up: $($_.Exception.Message)" -ForegroundColor Yellow
+    Write-Host "    Kustomify works anyway; after a Spotify update, run install.bat again."
+}
+
 Write-Host ""
 Write-Host "Kustomify is installed." -ForegroundColor Green
 Write-Host "  - Customise colours, background and more: gear icon in the title bar, top right."
 Write-Host "  - Search: Ctrl+K.  Lyrics: Ctrl+Shift+L.  Collapse library: Ctrl+B."
 Write-Host "  - Spotify's own view (its settings and anything Kustomify doesn't show): Ctrl+Shift+K."
 Write-Host "  - Undo everything: double-click restore.bat."
+if ($Wait) {
+    Write-Host ""
+    Write-Host "This window closes by itself in 10 seconds."
+    Start-Sleep -Seconds 10
+}

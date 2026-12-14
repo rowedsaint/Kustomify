@@ -130,6 +130,8 @@ const Theme = (() => {
     set("--kfy-surface-strong", `rgba(${tint}, ${clamp(solid + 0.28, 0, 0.97)})`);
     app.classList.toggle("kfy-no-motion", a.animations === false);
     app.classList.toggle("kfy-compact", !!a.compact); // smaller library, tighter lists
+    const menus = Settings.get("menus") || {};
+    app.dataset.dots = menus.enabled === false ? "off" : ["hover", "always", "off"].includes(menus.dots) ? menus.dots : "hover"; // the \u22EF button on songs
     app.dataset.titlebar = ["glass", "clear", "dark"].includes(a.titlebar) ? a.titlebar : "glass";
 
     // Now Playing card

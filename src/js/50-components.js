@@ -170,7 +170,12 @@ function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true
             (t.album && t.album.name) || ""
           )
         : null,
-      h("div", { class: "kfy-track__duration" }, t.durationText || formatTime(t.durationMs)) // durationText: e.g. "12 plays" on the Stats page
+      h(
+        "div",
+        { class: "kfy-track__end" },
+        h("div", { class: "kfy-track__duration" }, t.durationText || formatTime(t.durationMs)), // durationText: e.g. "12 plays" on the Stats page
+        ContextMenu.moreButton(t.name)
+      )
     );
     return ContextMenu.bind(el, t, editablePlaylist ? { playlistUri: editablePlaylist, onRemoved: () => el.remove() } : null);
   }
@@ -188,26 +193,63 @@ function TrackList(tracks, { contextUri = null, showAlbum = true, showArt = true
 /**
  * "Load more" button that fetches the next page into a TrackList.
  * `page` is a page of tracks from Api: { nextOffset, loadMore(offset) }.
+ *
+ * With Settings > Playlists > "Load the whole list as you scroll" on (the
+ * default), the next page loads by itself a little before you reach the
+ * bottom, so a long list scrolls on like Spotify's. If a page fails, it
+ * stops and leaves the button, so it never keeps retrying.
  */
 function LoadMore(list, page) {
   if (!page || page.nextOffset == null || !page.loadMore) return null;
   let offset = page.nextOffset;
+  let loading = false;
+  let watcher = null;
   const button = h("button", { type: "button", class: "kfy-btn kfy-load-more" }, "Load more");
-  button.addEventListener("click", async () => {
+
+  async function load() {
+    if (loading || offset == null) return;
+    loading = true;
     button.disabled = true;
     button.textContent = "Loading\u2026";
     try {
       const more = await page.loadMore(offset);
       list.addTracks(more.tracks);
       offset = more.nextOffset;
-      if (offset == null) button.remove();
+      if (offset == null) {
+        if (watcher) watcher.disconnect();
+        button.remove();
+        return;
+      }
+      // Still near the bottom (a short page)? Watching again checks at once.
+      if (watcher) {
+        watcher.unobserve(button);
+        watcher.observe(button);
+      }
     } catch (err) {
+      if (watcher) watcher.disconnect();
+      watcher = null;
       States.toast(`Couldn't load more: ${err.message}`);
     } finally {
+      loading = false;
       button.disabled = false;
       button.textContent = "Load more";
     }
-  });
+  }
+  button.addEventListener("click", load);
+
+  // Start watching once the button is on the page, inside its scrolling view.
+  if (Settings.get("playlists.autoLoad") !== false && typeof IntersectionObserver === "function") {
+    let tries = 0;
+    const watch = () => {
+      if (!button.isConnected) return ++tries < 120 && requestAnimationFrame(watch); // about 2 seconds
+      watcher = new IntersectionObserver((entries) => entries.some((x) => x.isIntersecting) && load(), {
+        root: button.closest(".kfy-view"),
+        rootMargin: "0px 0px 900px 0px", // about 15 songs before the end
+      });
+      watcher.observe(button);
+    };
+    requestAnimationFrame(watch);
+  }
   return button;
 }
 
@@ -264,7 +306,7 @@ function EpisodeList(episodes, { contextUri, isBook = false } = {}) {
           ? h("div", { class: "kfy-episode__progress" }, h("span", { style: `width:${Math.min(100, (ep.progressMs / ep.durationMs) * 100).toFixed(1)}%` }))
           : null
       ),
-      iconButton("play", "Play", (e) => (e.stopPropagation(), play()), "kfy-episode__play")
+      h("div", { class: "kfy-episode__end" }, ContextMenu.moreButton(ep.name), iconButton("play", "Play", (e) => (e.stopPropagation(), play()), "kfy-episode__play"))
     );
     return ContextMenu.bind(el, ep);
   }

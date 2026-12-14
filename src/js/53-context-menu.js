@@ -16,6 +16,10 @@
  *   { label, icon?, submenu: () => [] } opens a list beside it (may be async)
  *   "-"                                 a divider
  *
+ * ContextMenu.moreButton(name) makes the \u22EF button for a row: it opens
+ * the same menu as right-clicking the row, for people who don't know about
+ * right-click. Settings > Right-click menus chooses when it shows.
+ *
  * Settings > Right-click menus switches them off, or hides entries.
  * ========================================================================== */
 
@@ -23,6 +27,8 @@ const ContextMenu = (() => {
   const items = new WeakMap(); // element -> { item, extra }
   let menu = null;
   let sub = null;
+  let openedBy = null; // the \u22EF button that opened the menu, if any
+  let skipClick = null; // that button was pressed again: its click only closes
 
   const on = (key) => Settings.get(`menus.items.${key}`) !== false;
   const link = (uri) => {
@@ -227,11 +233,14 @@ const ContextMenu = (() => {
     closeSub();
     if (menu) menu.remove();
     menu = null;
+    if (openedBy) openedBy.classList.remove("is-open");
+    openedBy = null;
   }
 
-  function open(entries, x, y) {
+  /** flipX: where the menu's right edge goes if it doesn't fit to the right of x. */
+  function open(entries, x, y, flipX) {
     close();
-    menu = place(build(entries, false), x, y);
+    menu = place(build(entries, false), x, y, flipX);
     const first = menu.querySelector(".kfy-menu__item");
     if (first) first.focus({ preventScroll: true });
   }
@@ -246,17 +255,58 @@ const ContextMenu = (() => {
     while (el && el !== app && !items.has(el)) el = el.parentElement;
     if (!el || el === app || Settings.get("menus.enabled") === false) return;
     e.preventDefault();
+    const entries = entriesFor(el);
+    if (!entries) return; // nothing playing
+    open(entries, e.clientX, e.clientY);
+  }
+
+  /** The menu for an element given to bind(), or null if there's nothing to show. */
+  function entriesFor(el) {
     const stored = items.get(el);
     const item = typeof stored.item === "function" ? stored.item() : stored.item;
     const extra = stored.extra;
-    if (!item || !item.uri) return; // nothing playing: let the click through
-    const entries = item.type === "track" || item.type === "episode" || /^spotify:(track|episode):/.test(item.uri) ? trackEntries(item, extra) : entityEntries(item, extra);
-    open(entries, e.clientX, e.clientY);
+    if (!item || !item.uri) return null;
+    return item.type === "track" || item.type === "episode" || /^spotify:(track|episode):/.test(item.uri) ? trackEntries(item, extra) : entityEntries(item, extra);
+  }
+
+  /**
+   * The \u22EF button: opens the menu of the row it sits in, just under the
+   * button. Pressing it again closes the menu.
+   */
+  function moreButton(name) {
+    const btn = iconButton(
+      "tools",
+      name ? `More options for ${name}` : "More options",
+      (e) => {
+        e.stopPropagation();
+        if (skipClick === btn || (menu && openedBy === btn)) {
+          skipClick = null;
+          close();
+          return;
+        }
+        skipClick = null;
+        let el = btn.parentElement;
+        while (el && !items.has(el)) el = el.parentElement;
+        const entries = el && entriesFor(el);
+        if (!entries) return;
+        const r = btn.getBoundingClientRect();
+        open(entries, r.left, r.bottom + 4, r.right);
+        openedBy = btn;
+        btn.classList.add("is-open");
+      },
+      "kfy-more"
+    );
+    btn.addEventListener("keydown", (e) => e.stopPropagation()); // Enter mustn't play the song too
+    btn.addEventListener("dblclick", (e) => e.stopPropagation());
+    return btn;
   }
 
   document.addEventListener("contextmenu", onContextMenu);
   document.addEventListener("pointerdown", (e) => {
-    if (menu && !menu.contains(e.target) && !(sub && sub.contains(e.target))) close();
+    if (menu && !menu.contains(e.target) && !(sub && sub.contains(e.target))) {
+      if (openedBy && openedBy.contains(e.target)) skipClick = openedBy;
+      close();
+    }
   });
   window.addEventListener("blur", close);
   window.addEventListener("resize", close);
@@ -267,6 +317,7 @@ const ContextMenu = (() => {
       return el;
     },
     open,
+    moreButton,
     /** The song playing now, in the shape the menu wants (or null). */
     playing() {
       const t = Player.track();

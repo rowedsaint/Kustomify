@@ -511,6 +511,7 @@ const SettingsPanel = (() => {
       ),
       section(
         "Playlists",
+        row("Load the whole list as you scroll", toggle("playlists.autoLoad", "Load the whole list as you scroll"), "Long playlists, albums and Liked Songs keep going as you scroll, like in Spotify. Off: a Load more button at the bottom."),
         row("Playlist tools", toggle("playlists.tools", "Playlist tools"), "A Tools button on playlist pages: remove duplicates, sorted copies, merging and wallpapers."),
         row("Playlist wallpapers", toggle("playlists.wallpapers", "Playlist wallpapers"), "Give a playlist its own background picture (Tools \u203A Set a wallpaper)."),
         Settings.get("playlists.wallpapers")
@@ -527,6 +528,11 @@ const SettingsPanel = (() => {
         row("Right-click menus", toggle("menus.enabled", "Right-click menus"), "Right-click a song, album, playlist or artist for more options."),
         Settings.get("menus.enabled")
           ? [
+              row(
+                "\u22EF button on songs",
+                choice("menus.dots", [["hover", "When you point at a song"], ["always", "Always"], ["off", "Off"]]),
+                "Opens the same menu as right-clicking, for anyone who doesn't know about right-click."
+              ),
               row("Add to queue", toggle("menus.items.queue", "Add to queue")),
               row("Add to playlist", toggle("menus.items.playlist", "Add to playlist")),
               row("Save / Like", toggle("menus.items.like", "Save or like")),

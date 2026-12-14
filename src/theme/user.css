@@ -5746,3 +5746,104 @@ body.kfy-active > *:not(#kfy-app):not(#kfy-return) * {
     height: 64px;
   }
 }
+
+/* ==========================================================================
+ * The ... button on songs (ContextMenu.moreButton in 53-context-menu.js)
+ * data-dots on the app: "hover" shows it when you point at a row, "always"
+ * shows it all the time, "off" hides it. It stays visible while its menu
+ * is open.
+ * ========================================================================== */
+
+#kfy-app .kfy-more {
+  width: 30px;
+  height: 30px;
+  color: var(--kfy-subtext);
+}
+
+#kfy-app .kfy-more .kfy-icon {
+  width: 18px;
+  height: 18px;
+}
+
+#kfy-app .kfy-more:hover,
+#kfy-app .kfy-more.is-open {
+  background: none;
+  color: var(--kfy-text);
+}
+
+#kfy-app[data-dots="off"] .kfy-more {
+  display: none;
+}
+
+#kfy-app[data-dots="hover"] .kfy-more {
+  opacity: 0;
+}
+
+#kfy-app[data-dots="hover"] .kfy-track:hover .kfy-more,
+#kfy-app[data-dots="hover"] .kfy-track:focus-within .kfy-more,
+#kfy-app[data-dots="hover"] .kfy-episode:hover .kfy-more,
+#kfy-app[data-dots="hover"] .kfy-episode:focus-within .kfy-more,
+#kfy-app[data-dots="hover"] .kfy-queue__item:hover .kfy-more,
+#kfy-app[data-dots="hover"] .kfy-queue__item:focus-within .kfy-more,
+#kfy-app .kfy-more.is-open,
+#kfy-app .kfy-more:focus-visible {
+  opacity: 1;
+}
+
+/* Song rows: the time, then the button, in the last column. */
+#kfy-app .kfy-track__end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+#kfy-app:not([data-dots="off"]) .kfy-track {
+  grid-template-columns: 40px minmax(0, 4fr) minmax(0, 3fr) 100px;
+}
+
+#kfy-app:not([data-dots="off"]) .kfy-tracks--no-album .kfy-track {
+  grid-template-columns: 40px minmax(0, 1fr) 100px;
+}
+
+@container (max-width: 640px) {
+  #kfy-app:not([data-dots="off"]) .kfy-track,
+  #kfy-app:not([data-dots="off"]) .kfy-tracks--no-album .kfy-track {
+    grid-template-columns: 32px minmax(0, 1fr) 88px;
+  }
+}
+
+/* Episodes: the button beside Play. */
+#kfy-app .kfy-episode__end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+#kfy-app:not([data-dots="off"]) .kfy-episode {
+  grid-template-columns: 96px minmax(0, 1fr) 80px;
+}
+
+#kfy-app:not([data-dots="off"]) .kfy-episodes--book .kfy-episode {
+  grid-template-columns: 32px minmax(0, 1fr) 80px;
+}
+
+/* The queue: a little smaller, before the remove button. */
+#kfy-app .kfy-queue__item .kfy-more {
+  width: 26px;
+  height: 26px;
+  margin-right: -8px;
+}
+
+#kfy-app .kfy-queue__item .kfy-more .kfy-icon {
+  width: 16px;
+  height: 16px;
+}
+
+@container (max-width: 560px) {
+  #kfy-app:not([data-dots="off"]) .kfy-episode {
+    grid-template-columns: 64px minmax(0, 1fr) 80px;
+  }
+}

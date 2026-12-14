@@ -106,6 +106,7 @@ const Queue = (() => {
       ),
       h("div", { class: "kfy-queue__text" }, h("span", { class: "kfy-queue__name" }, item.name), h("span", { class: "kfy-queue__sub" }, artists)),
       h("span", { class: "kfy-queue__time" }, item.durationMs ? formatTime(item.durationMs) : ""),
+      ContextMenu.moreButton(item.name),
       current
         ? null
         : iconButton(

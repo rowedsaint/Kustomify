@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- **Kustomify-Setup.exe**: install with a few clicks, with Start menu shortcuts and an uninstaller in *Settings → Apps* that puts Spotify back as it was. The zip and `install.bat` still work as before. It has its own icon and the banner colours
+- **Kustomify comes back by itself after Spotify updates** (on by default, for the setup and `install.bat`): a small task checks every 15 minutes and at login, and puts Kustomify back once Spotify has updated. `restore.bat` and uninstalling switch it off
+- **⋯ button on songs**: opens the same menu as right-clicking, on song lists, podcast episodes and the queue. Show it when you point at a song (the default), always, or never: *Settings > Right-click menus*
+- **Long playlists load as you scroll**, like in Spotify, instead of a *Load more* button (switch it off in *Settings > Playlists*)
+- Release files are now built automatically on GitHub
+
 ## 0.5.0
 
 - A short welcome tour the first time you open Kustomify, with confetti at the end. Start it again any time from *Settings > General* or *Your space*

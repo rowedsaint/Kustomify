@@ -1,0 +1,7 @@
+# Windows scripts always get Windows line endings, also in GitHub's
+# "Download ZIP" and in release zips (a .bat with Unix line endings can fail).
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+*.ico binary
+*.png binary

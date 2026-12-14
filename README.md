@@ -151,7 +151,7 @@ Each one on or off in Settings → Home screen.
 <details>
 <summary><b>Right-click menus and playlist tools</b></summary>
 
-**Right-click** any song, episode, album, playlist, artist or podcast, or the song in the player, like in Spotify:
+**Right-click** any song, episode, album, playlist, artist or podcast, or the song in the player, like in Spotify. Songs and episodes also have a **⋯ button** that opens the same menu:
 - Songs: play, add to queue, **add to playlist** (or a new one), remove from your playlist, save to Liked Songs, go to the artist or album
 - Albums, playlists, artists, podcasts and audiobooks: play, open, save or follow
 - **Share**: copy the link, the Spotify URI, the embed code for a website, or the name with the link
@@ -215,8 +215,8 @@ Everything lives on one settings page behind the **⚙** in the title bar, laid 
 <summary><b>Your looks, menus, playlists and history</b></summary>
 
 - **Your looks**: save how everything looks right now under a name, and switch back in one click
-- **Right-click menus**: switch them off, or hide entries you don't use
-- **Playlists**: tools on or off, wallpapers on or off, when they show, darken and blur
+- **Right-click menus**: switch them off, hide entries you don't use, and show the ⋯ button on songs when you point at them, always, or never
+- **Playlists**: load long lists as you scroll or with a button, tools on or off, wallpapers on or off, when they show, darken and blur
 - **Listening history**: stop counting, or clear it. It never leaves your PC
 - **Backup**: save everything (settings, looks, history, tags) to a file or as text, and restore it later or on another PC
 - **General**: open on Home, Your space, your stats, Liked Songs or the page you were on last, and take the tour again
@@ -249,28 +249,38 @@ Every shortcut can be changed in Settings → Keyboard shortcuts: click one and 
 
 Everything else is installed for you.
 
-### Steps
+### The easy way: the setup
 
 1. Using the Microsoft Store version of Spotify? Uninstall it first: *Settings → Apps → Installed apps → Spotify → ⋯ → Uninstall*.
 2. Install Spotify from spotify.com, open it once, log in, then close it.
-3. [Download this repo as a ZIP](https://github.com/rowedsaint/Kustomify/archive/refs/heads/main.zip) and unzip it somewhere it can stay, or clone it:
+3. Download the **Kustomify-Setup** .exe file from the [latest release](https://github.com/rowedsaint/Kustomify/releases/latest) and open it.
+4. Click through it. Leave **"Put Kustomify back automatically after Spotify updates"** ticked. Spotify restarts with Kustomify, and a short tour shows you around.
+
+You'll find **Apply Kustomify again** and **Restore original Spotify** in the Start menu, and Kustomify in *Settings → Apps*, where uninstalling it puts Spotify back as it was.
+
+### The manual way
+
+1. Do steps 1 and 2 above.
+2. Download the **Kustomify** .zip file from the [latest release](https://github.com/rowedsaint/Kustomify/releases/latest) and unzip it somewhere it can stay, or clone the repo:
    ```bash
    git clone https://github.com/rowedsaint/Kustomify.git
    ```
-4. Double-click **`install.bat`**. It checks your Spotify, sets up the small helper Kustomify needs if it's missing (type `Y` when asked), then applies Kustomify. Spotify restarts with Kustomify, and a short tour shows you around.
+3. Double-click **`install.bat`**. It checks your Spotify, sets up the small helper Kustomify needs if it's missing (type `Y` when asked), applies Kustomify, and asks whether to put it back automatically after Spotify updates (press Enter for yes).
 
 > [!NOTE]
-> If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The scripts are plain text, so you can open them in Notepad to see what they do. Don't run the installer as administrator.
+> If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The setup and scripts aren't signed with a paid certificate, which is why Windows asks. The scripts are plain text, so you can open them in Notepad to see what they do. Don't run anything as administrator.
 
 <img src="docs/divider.png" width="100%" alt="">
 
 ## 🧹 Restore and updates
 
-**Undo everything:** double-click **`restore.bat`** and choose:
+**Spotify updates** remove Kustomify, because Spotify replaces its own files. With **"put Kustomify back automatically"** on (the default), Kustomify notices and puts itself back: you get a small note in the corner, Spotify restarts once, and everything is as you left it. Without it, run **`install.bat`** (or *Apply Kustomify again* in the Start menu) after an update.
+
+**Undo everything:** uninstall Kustomify in *Settings → Apps*, or double-click **`restore.bat`** and choose:
 - **1**: Spotify goes back to 100% original
 - **2**: back to the theme you used before Kustomify (only shown if you had one)
 
-**After Spotify updates itself**, Kustomify disappears. Run **`install.bat`** again and it's back, settings and all.
+Both also switch off putting Kustomify back after updates.
 
 <img src="docs/divider.png" width="100%" alt="">
 
@@ -289,7 +299,8 @@ Because Kustomify never reads Spotify's interface, **Spotify's design updates ca
 
 | Problem | Fix |
 |---|---|
-| Spotify looks normal (no Kustomify) | Try <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> first: you may be in Spotify's view. Otherwise quit Spotify fully (tray icon → Quit) and run `install.bat` again |
+| Spotify looks normal (no Kustomify) | Try <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> first: you may be in Spotify's view. Just updated? Give it up to 15 minutes, or use *Apply Kustomify again* in the Start menu (or `install.bat`) |
+| Kustomify didn't come back after an update | See `%LOCALAPPDATA%\Kustomify\reapply.log` for what happened, then use *Apply Kustomify again* (or `install.bat`) |
 | Search or the library is empty, or a page says "Something went wrong" | Click *Try again*. If it keeps failing, [open an issue](https://github.com/rowedsaint/Kustomify/issues) (see [CONTRIBUTING.md](CONTRIBUTING.md) for the details that help) |
 | A podcast or audiobook page won't load | Click *Open in Spotify's view* on that page, or switch podcasts off in Settings → Library |
 | Window buttons are covered or misplaced | Change `windowControlsWidth` in `src/js/00-config.js`, then run `install.bat` |
@@ -308,6 +319,7 @@ Kustomify collects **nothing** and has no server of its own.
 - Your listening history, tags and notes are counted and kept on your PC only
 - **Lyrics translation** (off by default) sends only the lyrics to Google Translate when Spotify has no translation of its own
 - The installer only goes online to set up its helper (Spicetify), and only if you say yes
+- Putting Kustomify back after updates is a small task in Windows' Task Scheduler, for your user only. It checks two files on your PC every 15 minutes and goes online only to update Spicetify right after a Spotify update
 
 <img src="docs/divider.png" width="100%" alt="">
 

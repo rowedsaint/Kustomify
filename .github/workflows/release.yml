@@ -1,0 +1,53 @@
+# Builds Kustomify-Setup-<version>.exe and Kustomify-<version>.zip and attaches
+# them to a GitHub release as soon as it's published.
+#
+# To make a release: push a tag like v0.6.0, then publish a release for it on
+# GitHub. This runs by itself; a few minutes later both files are on the page.
+# It can also be started by hand (Actions > Release files > Run workflow).
+name: Release files
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, e.g. v0.6.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the setup and the zip
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart("v")
+          New-Item -ItemType Directory -Force dist | Out-Null
+          # Inno Setup 6 or 7, 32- or 64-bit: find ISCC wherever Chocolatey put it.
+          $iscc = Get-ChildItem "$env:ProgramFiles\Inno Setup *\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup (ISCC.exe) not found" }
+          & $iscc.FullName "/DAppVersion=$version" installer\kustomify.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git archive --format=zip --prefix="Kustomify-$version/" -o "dist/Kustomify-$version.zip" HEAD -- `
+            install.bat restore.bat scripts src LICENSE NOTICE.md THIRD-PARTY-NOTICES.md README.md CHANGELOG.md
+
+      - name: Attach them to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:TAG.TrimStart("v")
+          gh release upload $env:TAG "dist/installer/Kustomify-Setup-$version.exe" "dist/Kustomify-$version.zip" --clobber

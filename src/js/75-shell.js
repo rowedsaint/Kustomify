@@ -146,7 +146,7 @@ const Shell = (() => {
       spaceButton.hidden = Settings.get("appearance.spaceButton") === false;
     }
     if (all || path === "library.collapsed") applyLibraryFold();
-    if (all || path.startsWith("appearance.") || path.startsWith("lyrics.") || path.startsWith("nowPlaying.") || path.startsWith("home.") || path.startsWith("playlists.wallpaper") || path.startsWith("general.")) {
+    if (all || path.startsWith("appearance.") || path.startsWith("lyrics.") || path.startsWith("nowPlaying.") || path.startsWith("home.") || path.startsWith("playlists.wallpaper") || path.startsWith("general.") || path.startsWith("menus.")) {
       Theme.apply(app);
       placePlayer();
     }

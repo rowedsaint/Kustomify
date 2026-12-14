@@ -161,6 +161,7 @@ const DEFAULT_SETTINGS = {
   // Right-click menus on songs, albums, playlists and artists (53-context-menu.js)
   menus: {
     enabled: true,
+    dots: "hover",       // the \u22EF button on song rows: "hover" | "always" | "off"
     items: {
       queue: true,       // Add to queue
       playlist: true,    // Add to playlist
@@ -174,6 +175,7 @@ const DEFAULT_SETTINGS = {
   // Playlist tools and wallpapers (74-playlist-tools.js)
   playlists: {
     tools: true,         // the Tools button on playlist pages
+    autoLoad: true,      // load long lists as you scroll, instead of a "Load more" button
     wallpapers: true,    // use a playlist's own wallpaper
     wallpaperWhen: "both", // "playing" | "viewing" | "both"
     wallpaperDim: 0.35,

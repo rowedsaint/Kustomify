@@ -62,7 +62,14 @@ SECURITY.md                 how to report a security problem
 scripts/
 ├── install.ps1             checks, builds, copies, applies
 ├── restore.ps1             restores original Spotify (or your previous theme)
-└── build.ps1               joins src/js/*.js into dist/Kustomify/theme.js
+├── build.ps1               joins src/js/*.js into dist/Kustomify/theme.js
+├── keeper.ps1              turns "put Kustomify back after Spotify updates" on or off
+└── reapply.ps1             run by that task: puts Kustomify back after an update
+installer/
+├── kustomify.iss           Kustomify-Setup.exe (Inno Setup)
+└── art/                    the app icon (.ico and a 512 px PNG) and the setup pictures
+.github/workflows/
+└── release.yml             builds the setup and zip for every release
 src/
 ├── theme/
 │   ├── color.ini           colours for Spotify's original view
@@ -131,12 +138,24 @@ docs/
 - [ ] The window can be dragged by the title bar, and minimise / maximise / close still work
 - [ ] It looks right in a small window (about 800 x 600) and a big one
 - [ ] The tour starts on a fresh install and can be started again from Settings → General
+- [ ] The setup installs, adds the Start menu shortcuts, and uninstalling puts Spotify back
+- [ ] With "put Kustomify back" on, the *Keep Kustomify after Spotify updates* task is in Task Scheduler under *Kustomify*; `restore.bat` removes it
+- [ ] The ⋯ button on a song, an episode and a queue item opens the same menu as right-clicking; Settings → Right-click menus changes when it shows
 
 
 
 If a big Spotify update changes one of Spotify's data queries, its ID in `src/js/00-config.js` is the one place to update.
 
 The changes in each version are in [CHANGELOG.md](CHANGELOG.md).
+
+### Making a release
+
+1. Set the version in `src/js/00-config.js` and add it to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag -a v0.6.0 -m "Kustomify 0.6.0"` and `git push origin v0.6.0`.
+3. On GitHub, draft a release for that tag and publish it.
+4. A few minutes later `Kustomify-Setup-<version>.exe` and `Kustomify-<version>.zip` appear on the release page by themselves (`.github/workflows/release.yml`). If they don't, check the *Actions* tab.
+
+To build the setup yourself, install [Inno Setup](https://jrsoftware.org/isinfo.php) and run `ISCC.exe /DAppVersion=0.6.0 installer\kustomify.iss`; it lands in `dist\installer`.
 
 ## Forks
 
