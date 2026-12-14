@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+- The volume slider no longer spills out of the player when every player button is on. It now opens in a small pill from the volume button: upright above it on the big card, under it on the slim bar. The bottom bar keeps it in line
+- On the big card, the player buttons share the row and shrink a little instead of being cut off at the edges
+
 ## 0.6.0
 
 - **Kustomify-Setup.exe**: install with a few clicks, with Start menu shortcuts and an uninstaller in *Settings → Apps* that puts Spotify back as it was. The zip and `install.bat` still work as before. It has its own icon and the banner colours

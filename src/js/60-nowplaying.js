@@ -95,7 +95,14 @@ const NowPlaying = (() => {
         h("div", { class: "kfy-np__progress" }, el.current, el.bar, el.duration)
       ),
       h("div", { class: "kfy-np__controls" }, el.shuffle, el.previous, el.play, el.next, el.repeat),
-      h("div", { class: "kfy-np__extras" }, el.like, el.lyrics, el.queue, el.sound, el.devices, el.mini, el.fullscreen, el.volumeIcon, el.volume)
+      h(
+        "div",
+        { class: "kfy-np__extras" },
+        el.like, el.lyrics, el.queue, el.sound, el.devices, el.mini, el.fullscreen,
+        // The volume slider floats in a small pill that opens from the button,
+        // so it never needs room in the row (the bottom bar shows it in line).
+        h("div", { class: "kfy-np__vol" }, el.volumeIcon, h("div", { class: "kfy-np__vol-pop" }, el.volume))
+      )
     );
     return card;
   }
@@ -109,8 +116,11 @@ const NowPlaying = (() => {
    * preview(ratio) while dragging, commit(ratio) on release (or live while dragging).
    */
   function bindSlider(slider, { preview, commit, live = false, step, value }) {
+    // A slider turned upright by CSS (the volume on the big card) is taller
+    // than wide: it then counts from the bottom up.
     const ratioFrom = (e) => {
       const rect = slider.getBoundingClientRect();
+      if (rect.height > rect.width) return clamp((rect.bottom - e.clientY) / Math.max(1, rect.height), 0, 1);
       return clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
     };
     let active = false;
@@ -138,10 +148,11 @@ const NowPlaying = (() => {
     slider.addEventListener("pointerup", (e) => end(e, true));
     slider.addEventListener("pointercancel", (e) => end(e, false));
     slider.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const up = e.key === "ArrowRight" || e.key === "ArrowUp";
+      if (!up && e.key !== "ArrowLeft" && e.key !== "ArrowDown") return;
       e.preventDefault();
       e.stopPropagation();
-      const ratio = clamp(value() + (e.key === "ArrowRight" ? step() : -step()), 0, 1);
+      const ratio = clamp(value() + (up ? step() : -step()), 0, 1);
       preview(ratio);
       commit(ratio);
     });
