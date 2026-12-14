@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify. Your Spotify, painted your way. Kustomify's home screen with Blinding Lights by The Weeknd playing and its lyrics beside it.">
+<img src="docs/kustomify-hero.jpg" width="100%" alt="Kustomify. Your Spotify, painted your way. Two Kustomify windows over orange, pink and blue light, one with Blinding Lights by The Weeknd and its lyrics.">
 
 **Paint your music app your way.**
 
-[![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-7b61ff?style=flat-square&logo=windows&logoColor=white)](#-install)
-[![Spotify desktop](https://img.shields.io/badge/for-Spotify_desktop-1ed760?style=flat-square)](#-install)
-[![Free and open source](https://img.shields.io/badge/licence-MIT-ff6b9a?style=flat-square)](LICENSE)
-[![No tracking](https://img.shields.io/badge/tracking-none-22c7a9?style=flat-square)](#-privacy)
+[![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-2f6bff?style=flat-square&logo=windows&logoColor=white)](#-install)
+[![Spotify desktop](https://img.shields.io/badge/for-Spotify_desktop-8a3cff?style=flat-square)](#-install)
+[![Free and open source](https://img.shields.io/badge/licence-MIT-ff2b9c?style=flat-square)](LICENSE)
+[![No tracking](https://img.shields.io/badge/tracking-none-ff8a10?style=flat-square)](#-privacy)
 
 [Gallery](#-gallery) · [Features](#-features) · [Customise](#-customise) · [Install](#-install) · [Restore](#-restore-and-updates) · [Help](#-troubleshooting) · [Privacy](#-privacy) · [Licence](#-licence-and-the-official-version)
 
@@ -23,7 +23,7 @@ Pick a player style. Let the colours follow each album. Put the lyrics beside th
 
 **Free, no accounts, no tracking, and one double-click puts Spotify back exactly as it was.**
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🎨 Make it yours
 
@@ -40,13 +40,13 @@ Pick a player style. Let the colours follow each album. Put the lyrics beside th
   <img src="docs/cards/playlists.png" width="49%" alt="A playlist page with tags on songs and a Tools button.">
 </p>
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 📸 Gallery
 
-<img src="docs/screens/home-classic.jpg" width="100%" alt="Home: BIRDS OF A FEATHER by Billie Eilish playing, with up next, more by the artist, this month's stats and recently played, all in the blue of the cover.">
+<img src="docs/screens/home-classic.jpg" width="100%" alt="Home: APT. by ROSÉ and Bruno Mars playing, with up next, this month's stats and recently played, over a pink and violet background.">
 
-<p align="center"><sub><b>Home</b>: the song that's playing under your search bar, in the colours of its cover.</sub></p>
+<p align="center"><sub><b>Home</b>: the song that's playing under your search bar, over a background of your choice.</sub></p>
 
 <p align="center">
   <img src="docs/screens/lyrics.jpg" width="49%" alt="Lyrics beside the player, with Blinding Lights by The Weeknd.">
@@ -62,7 +62,7 @@ Pick a player style. Let the colours follow each album. Put the lyrics beside th
 
 <sub>Album covers are shown to illustrate how Kustomify displays your music and belong to their owners. The lyrics in the pictures are example lines, not the songs' real lyrics.</sub>
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## ✨ Features
 
@@ -175,7 +175,7 @@ Kustomify counts what you play (on your PC only) and turns it into:
 
 </details>
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🎛️ Customise
 
@@ -238,7 +238,7 @@ Every shortcut can be changed in Settings → Keyboard shortcuts: click one and 
 | <kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd> back / forward 10 seconds | <kbd>Ctrl</kbd> <kbd>↑</kbd> <kbd>↓</kbd> volume · <kbd>Ctrl</kbd> <kbd>M</kbd> mute |
 | <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> back / forward · <kbd>Alt</kbd> <kbd>H</kbd> home | <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>B</kbd> like · <kbd>Ctrl</kbd> <kbd>S</kbd> shuffle · <kbd>Ctrl</kbd> <kbd>R</kbd> repeat |
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🚀 Install
 
@@ -262,7 +262,7 @@ Everything else is installed for you.
 > [!NOTE]
 > If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The scripts are plain text, so you can open them in Notepad to see what they do. Don't run the installer as administrator.
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🧹 Restore and updates
 
@@ -272,7 +272,7 @@ Everything else is installed for you.
 
 **After Spotify updates itself**, Kustomify disappears. Run **`install.bat`** again and it's back, settings and all.
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## ⚙️ How it works
 
@@ -283,7 +283,7 @@ Everything else is installed for you.
 
 Because Kustomify never reads Spotify's interface, **Spotify's design updates can't break the layout**.
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🧯 Troubleshooting
 
@@ -297,7 +297,7 @@ Because Kustomify never reads Spotify's interface, **Spotify's design updates ca
 | Spotify shows a blank screen | Run `restore.bat` (option 1), then `install.bat` |
 | A setting got into a strange state | Settings → Backup can save your looks first; then `restore.bat` (option 1) and `install.bat` start you fresh |
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🔒 Privacy
 
@@ -309,7 +309,7 @@ Kustomify collects **nothing** and has no server of its own.
 - **Lyrics translation** (off by default) sends only the lyrics to Google Translate when Spotify has no translation of its own
 - The installer only goes online to set up its helper (Spicetify), and only if you say yes
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 📜 Licence and the official version
 
@@ -320,7 +320,7 @@ The official version lives here, at **[github.com/rowedsaint/Kustomify](https://
 > [!IMPORTANT]
 > Kustomify is an independent project, **not affiliated with or endorsed by Spotify**. Changing the Spotify app isn't something Spotify supports, so you use it at your own risk. It never touches your account, payments or music, and `restore.bat` undoes everything.
 
-<br>
+<img src="docs/divider.png" width="100%" alt="">
 
 ## 🤝 Contributing
 
