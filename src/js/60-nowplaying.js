@@ -116,8 +116,8 @@ const NowPlaying = (() => {
    * preview(ratio) while dragging, commit(ratio) on release (or live while dragging).
    */
   function bindSlider(slider, { preview, commit, live = false, step, value }) {
-    // A slider turned upright by CSS (the volume on the big card) is taller
-    // than wide: it then counts from the bottom up.
+    // A slider turned upright by CSS is taller than wide: it then counts
+    // from the bottom up.
     const ratioFrom = (e) => {
       const rect = slider.getBoundingClientRect();
       if (rect.height > rect.width) return clamp((rect.bottom - e.clientY) / Math.max(1, rect.height), 0, 1);

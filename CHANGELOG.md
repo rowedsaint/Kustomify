@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- The volume slider is back where it was, sliding out beside the volume button, and the player now makes room for it: the slim bar grows wider while you point at the volume button and shrinks back after, and the big card grows a little at the bottom with the slider under the buttons. The bottom bar is unchanged
+
 ## 0.6.1
 
 - The volume slider no longer spills out of the player when every player button is on. It now opens in a small pill from the volume button: upright above it on the big card, under it on the slim bar. The bottom bar keeps it in line
